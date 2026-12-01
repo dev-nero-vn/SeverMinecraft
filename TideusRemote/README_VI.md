@@ -31,3 +31,12 @@ Mở riêng hai project Android bằng Android Studio, dùng JDK 17 và Android 
 - Chưa có chức năng tắt hẳn màn hình như scrcpy.
 
 Tải gói ZIP gốc từ tệp đính kèm trong cuộc trò chuyện ChatGPT; thư mục GitHub này hiện là trang thông tin dự án, chưa chứa toàn bộ mã nguồn.
+
+
+## Cách kích hoạt build APK trên GitHub Actions
+
+Bản ZIP nguồn gốc cần được tải lên cùng nhánh `tideus-remote` tại đúng đường dẫn:
+
+`TideusRemote/source.zip`
+
+ZIP phải giữ thư mục gốc `TideusRemote/` bên trong như gói được tạo trong cuộc trò chuyện. Sau khi commit tệp đó, workflow `Build Tideus Remote APKs` sẽ tự chạy; hai APK debug được xuất thành artifact tên `TideusRemote-Android-APKs`. Chưa có APK nào được build ở thời điểm cập nhật tài liệu này.
