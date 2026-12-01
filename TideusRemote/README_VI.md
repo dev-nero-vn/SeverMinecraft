@@ -1,42 +1,26 @@
-# Tideus Remote — bộ mã nguồn Android
+# Tideus Remote
 
-**Mục tiêu:** điện thoại A (Host) chia sẻ màn hình; điện thoại B (Viewer) xem và gửi thao tác chạm sang A. Thiết kế hướng tới Android 8.1 trở lên.
+Ứng dụng điều khiển điện thoại Android theo kiểu remote desktop/máy ảo: Host chia sẻ màn hình đang chạy, Viewer hiển thị màn hình trong khung lớn và chuyển thao tác chạm sang Host.
 
-> Đây là prototype, chưa phải APK đã biên dịch và chưa được kiểm thử trên Vivo 1718.
+## Hai ứng dụng
+- `HostApp`: cài trên điện thoại cần chia sẻ màn hình (Android 8.1/API 27+).
+- `ViewerApp`: cài trên điện thoại điều khiển (Android 8.1/API 27+).
+- `server`: signaling WebSocket để ghép Host/Viewer bằng mã phòng.
 
-## Thành phần dự kiến
+## Cách dùng
+1. Triển khai `TideusRemote/server` lên máy chủ có HTTPS/WSS. Có thể dùng `render.yaml` làm cấu hình khởi tạo Render.
+2. Mở Host, nhập địa chỉ `wss://...`, bật tùy chọn cho phép điều khiển, bấm Bắt đầu và chấp thuận hộp thoại chia sẻ màn hình Android.
+3. Host hiển thị mã phòng 6 số.
+4. Mở Viewer, nhập cùng địa chỉ WSS và mã phòng, bấm Kết nối.
+5. Chạm/kéo trực tiếp trong khung màn hình; nút Quay lại/Home/Ứng dụng gần đây gửi lệnh hệ thống qua AccessibilityService.
+6. Trên Host, chủ thiết bị phải tự bật dịch vụ Trợ năng Tideus Remote trước khi cho phép điều khiển. Tắt chia sẻ từ thông báo hoặc trong ứng dụng khi xong.
 
-- `HostApp/`: ứng dụng trên máy cần chia sẻ màn hình.
-- `ViewerApp/`: ứng dụng trên máy xem/điều khiển.
-- `server/`: signaling server ghép Host và Viewer bằng mã phòng.
+## Giới hạn
+- Đây là prototype: phải build và kiểm thử trên thiết bị thật trước khi dùng.
+- WebRTC hiện cấu hình STUN công khai; một số mạng di động/NAT nghiêm ngặt cần TURN riêng để kết nối ổn định.
+- Android 8.1 không cho ứng dụng thông thường tắt hoàn toàn màn hình vật lý mà vẫn đảm bảo MediaProjection tiếp tục cung cấp khung hình như scrcpy. Host phải giữ phiên chia sẻ có thông báo; không có tính năng chạy ẩn hoặc bỏ qua xác nhận.
+- Chủ máy Host phải đồng ý chia sẻ màn hình; quyền điều khiển cần bật thủ công trong Trợ năng.
+- Chế độ chạm hỗ trợ tap, long-press, swipe và nút điều hướng hệ thống cơ bản; chưa giả lập bàn phím, đa điểm hoặc mọi thao tác phần cứng.
 
-## Giới hạn quan trọng
-
-Ứng dụng Android thông thường không thể tự tắt hẳn màn hình vật lý trong khi vẫn capture như `scrcpy --turn-screen-off`. Host phải được chủ máy cho phép chia sẻ màn hình qua hộp thoại Android. Điều khiển chạm cần chủ máy tự bật AccessibilityService. Không có chức năng truy cập ẩn hoặc vượt qua các hộp thoại cấp quyền.
-
-## Kết nối khác mạng
-
-Signaling server cần được triển khai trên máy chủ công khai, có TLS/WSS. Để kết nối ổn định qua NAT hoặc mạng di động, cần cấu hình TURN server. Chỉ có Internet ở hai thiết bị chưa đủ nếu thiếu signaling và TURN phù hợp.
-
-## Biên dịch và kiểm thử
-
-Mở riêng hai project Android bằng Android Studio, dùng JDK 17 và Android SDK theo cấu hình Gradle. Sau khi tải dependency, build APK debug cho từng project. Cần kiểm thử thực tế trên Android 8.1 và các thiết bị mục tiêu trước khi phát hành.
-
-## Trạng thái
-
-- Đã tạo bộ ZIP mã nguồn trong cuộc trò chuyện.
-- Có khung Host, Viewer, WebRTC và signaling server.
-- Chưa xác nhận build APK thành công.
-- Chưa triển khai server công khai/TURN.
-- Chưa có chức năng tắt hẳn màn hình như scrcpy.
-
-Tải gói ZIP gốc từ tệp đính kèm trong cuộc trò chuyện ChatGPT; thư mục GitHub này hiện là trang thông tin dự án, chưa chứa toàn bộ mã nguồn.
-
-
-## Cách kích hoạt build APK trên GitHub Actions
-
-Bản ZIP nguồn gốc cần được tải lên cùng nhánh `tideus-remote` tại đúng đường dẫn:
-
-`TideusRemote/source.zip`
-
-ZIP phải giữ thư mục gốc `TideusRemote/` bên trong như gói được tạo trong cuộc trò chuyện. Sau khi commit tệp đó, workflow `Build Tideus Remote APKs` sẽ tự chạy; hai APK debug được xuất thành artifact tên `TideusRemote-Android-APKs`. Chưa có APK nào được build ở thời điểm cập nhật tài liệu này.
+## Build
+GitHub Actions build hai APK debug độc lập, sau đó đính kèm vào artifact `TideusRemote-Android-APKs`.

@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: tideus-remote-signaling
+    runtime: node
+    rootDir: TideusRemote/server
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production

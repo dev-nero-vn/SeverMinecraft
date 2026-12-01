@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">Tideus Remote Host</string>
+    <string name="accessibility_description">Cho phép Tideus Remote gửi thao tác chạm khi chủ máy đã bật điều khiển từ xa.</string>
+</resources>

@@ -1,0 +1,18 @@
+services:
+  coturn:
+    image: coturn/coturn:latest
+    restart: unless-stopped
+    network_mode: host
+    command:
+      - -n
+      - --log-file=stdout
+      - --fingerprint
+      - --lt-cred-mech
+      - --realm=remote.example.com
+      - --user=CHANGE_ME:CHANGE_ME
+      - --min-port=49160
+      - --max-port=49200
+      - --listening-port=3478
+      - --no-multicast-peers
+      - --no-cli
+# Replace credentials and firewall/public IP settings before deployment.

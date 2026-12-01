@@ -4,7 +4,8 @@ on:
   workflow_dispatch:
   push:
     paths:
-      - "TideusRemote/source.zip"
+      - "TideusRemote/**"
+      - ".github/workflows/tideus-remote-apk.yml"
 
 permissions:
   contents: read
@@ -13,48 +14,28 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
+      - uses: actions/checkout@v4
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "17"
-
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Install Android 35 SDK
+      - uses: android-actions/setup-android@v3
+      - name: Install Android SDK platform
         run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
-
-      - name: Set up Gradle 8.9
-        uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.9"
-
-      - name: Check source archive exists
-        run: test -f TideusRemote/source.zip
-
-      - name: Extract source
-        run: |
-          mkdir -p "${RUNNER_TEMP}/tideus-source"
-          unzip -q TideusRemote/source.zip -d "${RUNNER_TEMP}/tideus-source"
-          test -f "${RUNNER_TEMP}/tideus-source/TideusRemote/HostApp/settings.gradle.kts"
-          test -f "${RUNNER_TEMP}/tideus-source/TideusRemote/ViewerApp/settings.gradle.kts"
-
       - name: Build Host APK
-        run: gradle --no-daemon -p "${RUNNER_TEMP}/tideus-source/TideusRemote/HostApp" :app:assembleDebug
-
+        run: gradle --no-daemon -p TideusRemote/HostApp :app:assembleDebug
       - name: Build Viewer APK
-        run: gradle --no-daemon -p "${RUNNER_TEMP}/tideus-source/TideusRemote/ViewerApp" :app:assembleDebug
-
+        run: gradle --no-daemon -p TideusRemote/ViewerApp :app:assembleDebug
       - name: Upload both APKs
         uses: actions/upload-artifact@v4
         with:
           name: TideusRemote-Android-APKs
           path: |
-            ${{ runner.temp }}/tideus-source/TideusRemote/HostApp/app/build/outputs/apk/debug/*.apk
-            ${{ runner.temp }}/tideus-source/TideusRemote/ViewerApp/app/build/outputs/apk/debug/*.apk
+            TideusRemote/HostApp/app/build/outputs/apk/debug/*.apk
+            TideusRemote/ViewerApp/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 14
