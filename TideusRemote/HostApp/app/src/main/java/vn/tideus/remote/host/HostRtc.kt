@@ -75,7 +75,7 @@ class HostRtc(
             override fun onBufferedAmountChange(previousAmount: Long) {}
             override fun onStateChange() {}
             override fun onMessage(buffer: DataChannel.Buffer) {
-                if (buffer.isBinary) return
+                if (buffer.binary) return
                 try {
                     val bytes = ByteArray(buffer.data.remaining())
                     buffer.data.get(bytes)
