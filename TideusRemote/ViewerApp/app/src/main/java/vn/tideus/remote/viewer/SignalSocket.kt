@@ -5,13 +5,17 @@ import okio.ByteString
 import org.json.JSONObject
 import java.util.concurrent.TimeUnit
 
-class SignalSocket(private val url: String, private val room: String, private val listener: (JSONObject) -> Unit) {
+class SignalSocket(
+    private val serverUrl: String,
+    private val credential: String,
+    private val listener: (JSONObject) -> Unit
+) {
     private val client = OkHttpClient.Builder().readTimeout(0, TimeUnit.MILLISECONDS).build()
-    private var socket: WebSocket? = null
+    @Volatile private var socket: WebSocket? = null
     fun connect() {
-        socket = client.newWebSocket(Request.Builder().url(url).build(), object : WebSocketListener() {
+        socket = client.newWebSocket(Request.Builder().url(serverUrl).build(), object : WebSocketListener() {
             override fun onOpen(webSocket: WebSocket, response: Response) {
-                webSocket.send(JSONObject().put("type", "join").put("room", room).put("role", "viewer").toString())
+                webSocket.send(JSONObject().put("type", "controller-connect").put("credential", credential).toString())
             }
             override fun onMessage(webSocket: WebSocket, text: String) {
                 try { listener(JSONObject(text)) } catch (_: Exception) {}
@@ -23,5 +27,9 @@ class SignalSocket(private val url: String, private val room: String, private va
         })
     }
     fun send(json: JSONObject) { socket?.send(json.toString()) }
-    fun close() { socket?.close(1000, "Viewer disconnected"); socket = null; client.dispatcher.executorService.shutdown() }
+    fun close() {
+        socket?.close(1000, "Controller disconnected")
+        socket = null
+        client.dispatcher.executorService.shutdown()
+    }
 }

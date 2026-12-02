@@ -5,12 +5,19 @@ import org.json.JSONObject
 import org.webrtc.*
 import java.nio.ByteBuffer
 
-class ViewerRtc(private val context: Context, private val serverUrl: String, private val room: String, private val renderer: SurfaceViewRenderer, private val egl: EglBase, private val status: (String) -> Unit) {
+class ViewerRtc(
+    private val context: Context,
+    serverUrl: String,
+    credential: String,
+    private val renderer: SurfaceViewRenderer,
+    private val egl: EglBase,
+    private val status: (String) -> Unit
+) {
     private val factory: PeerConnectionFactory
     private val peer: PeerConnection
     private val signal: SignalSocket
     @Volatile private var control: DataChannel? = null
-    private var stopped = false
+    @Volatile private var stopped = false
     private val pendingRemoteCandidates = mutableListOf<IceCandidate>()
     @Volatile private var remoteDescriptionReady = false
 
@@ -25,7 +32,7 @@ class ViewerRtc(private val context: Context, private val serverUrl: String, pri
         ))
         peer = factory.createPeerConnection(config, object : PeerConnection.Observer {
             override fun onSignalingChange(state: PeerConnection.SignalingState) {}
-            override fun onIceConnectionChange(state: PeerConnection.IceConnectionState) { status("Trạng thái ICE: $state") }
+            override fun onIceConnectionChange(state: PeerConnection.IceConnectionState) { status("WebRTC: $state") }
             override fun onStandardizedIceConnectionChange(state: PeerConnection.IceConnectionState) {}
             override fun onConnectionChange(state: PeerConnection.PeerConnectionState) { status("Kết nối: $state") }
             override fun onIceConnectionReceivingChange(receiving: Boolean) {}
@@ -43,14 +50,16 @@ class ViewerRtc(private val context: Context, private val serverUrl: String, pri
                 (receiver.track() as? VideoTrack)?.addSink(renderer)
             }
         }) ?: throw IllegalStateException("Không tạo được PeerConnection")
-        signal = SignalSocket(serverUrl, room) { message -> onSignal(message) }
+        signal = SignalSocket(serverUrl, credential) { onSignal(it) }
     }
 
-    fun connect() { signal.connect(); status("Đang vào phòng $room...") }
+    fun connect() { signal.connect(); status("Đang tìm Host đã ghép...") }
 
     private fun onSignal(message: JSONObject) {
         when (message.optString("type")) {
-            "joined" -> status("Đã vào phòng. Đang chờ Host...")
+            "connected" -> status("Đã kết nối Host · ${message.optString("name", "Android")}")
+            "host-offline" -> status("Host đang ngoại tuyến · Mở Host để kết nối lại")
+            "host-replaced" -> status("Host đang đăng nhập ở một phiên khác")
             "signal" -> {
                 val payload = message.optJSONObject("payload") ?: return
                 when (payload.optString("kind")) {
@@ -73,6 +82,7 @@ class ViewerRtc(private val context: Context, private val serverUrl: String, pri
                                     }
                                 }, MediaConstraints())
                             }
+                            override fun onSetFailure(error: String) { status("Không nhận được màn hình Host: $error") }
                         }, desc)
                     }
                     "candidate" -> {
@@ -83,7 +93,7 @@ class ViewerRtc(private val context: Context, private val serverUrl: String, pri
                     }
                 }
             }
-            "error" -> status("Lỗi: ${message.optString("message")}")
+            "error" -> status("Không thể kết nối: ${message.optString("message")}")
         }
     }
 
@@ -91,33 +101,33 @@ class ViewerRtc(private val context: Context, private val serverUrl: String, pri
         control = channel
         channel.registerObserver(object : DataChannel.Observer {
             override fun onBufferedAmountChange(previousAmount: Long) {}
-            override fun onStateChange() { status("Kênh điều khiển: ${channel.state()}") }
+            override fun onStateChange() { status("Điều khiển: ${channel.state()}") }
             override fun onMessage(buffer: DataChannel.Buffer) {}
         })
     }
 
     private fun sendControl(command: JSONObject) {
-        val ch = control ?: return
-        if (ch.state() != DataChannel.State.OPEN) return
+        val channel = control ?: return
+        if (channel.state() != DataChannel.State.OPEN) return
         val bytes = ByteBuffer.wrap(command.toString().toByteArray(Charsets.UTF_8))
-        ch.send(DataChannel.Buffer(bytes, false))
+        channel.send(DataChannel.Buffer(bytes, false))
     }
 
     fun sendTap(x: Float, y: Float, longPress: Boolean = false) {
         sendControl(JSONObject().put("kind", "tap").put("x", x).put("y", y).put("longPress", longPress))
     }
-
     fun sendSwipe(x1: Float, y1: Float, x2: Float, y2: Float, duration: Long) {
         sendControl(JSONObject().put("kind", "swipe").put("x1", x1).put("y1", y1)
             .put("x2", x2).put("y2", y2).put("duration", duration))
     }
-
     fun sendSystemAction(action: String) {
-        if (action in setOf("back", "home", "recents")) {
+        if (action in setOf("back", "home", "recents", "volume_up", "volume_down", "mute", "power_menu", "screen_off", "screen_on")) {
             sendControl(JSONObject().put("kind", "system").put("action", action))
         }
     }
-
+    fun sendText(value: String) {
+        if (value.length <= 4000) sendControl(JSONObject().put("kind", "text").put("value", value))
+    }
     private fun sendSignal(payload: JSONObject) { signal.send(JSONObject().put("type", "signal").put("payload", payload)) }
 
     fun stop() {

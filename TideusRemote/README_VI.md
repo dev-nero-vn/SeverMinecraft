@@ -1,26 +1,27 @@
-# Tideus Remote
+# Tideus Remote 1.0.0
 
-Ứng dụng điều khiển điện thoại Android theo kiểu remote desktop/máy ảo: Host chia sẻ màn hình đang chạy, Viewer hiển thị màn hình trong khung lớn và chuyển thao tác chạm sang Host.
+Hai ứng dụng Android:
+- **Tideus Remote Host** — cài trên điện thoại được điều khiển (Android 8.1/API 27+).
+- **Tideus Remote Controller** — cài trên điện thoại điều khiển (Android 8.1/API 27+).
 
-## Hai ứng dụng
-- `HostApp`: cài trên điện thoại cần chia sẻ màn hình (Android 8.1/API 27+).
-- `ViewerApp`: cài trên điện thoại điều khiển (Android 8.1/API 27+).
-- `server`: signaling WebSocket để ghép Host/Viewer bằng mã phòng.
+## Ghép thiết bị
+1. Triển khai dịch vụ signaling trong `TideusRemote/server` lên Render hoặc máy chủ Node.js có WSS.
+2. Host tạo ID và Token ngẫu nhiên, lưu tại thiết bị và hiển thị để sao chép.
+3. Controller nhập **một trong hai** (ID hoặc Token) một lần. Ứng dụng lưu thông tin ghép trên máy và tự dùng lại ở những lần mở sau.
+4. Host cần bật chia sẻ màn hình, cho phép Trợ năng và giữ dịch vụ nền hoạt động.
+5. Chạm/kéo trong màn hình truyền trực tiếp; các nút Back/Home/Recent, bàn phím văn bản, âm lượng và nguồn gửi lệnh tới Host.
 
-## Cách dùng
-1. Triển khai `TideusRemote/server` lên máy chủ có HTTPS/WSS. Có thể dùng `render.yaml` làm cấu hình khởi tạo Render.
-2. Mở Host, nhập địa chỉ `wss://...`, bật tùy chọn cho phép điều khiển, bấm Bắt đầu và chấp thuận hộp thoại chia sẻ màn hình Android.
-3. Host hiển thị mã phòng 6 số.
-4. Mở Viewer, nhập cùng địa chỉ WSS và mã phòng, bấm Kết nối.
-5. Chạm/kéo trực tiếp trong khung màn hình; nút Quay lại/Home/Ứng dụng gần đây gửi lệnh hệ thống qua AccessibilityService.
-6. Trên Host, chủ thiết bị phải tự bật dịch vụ Trợ năng Tideus Remote trước khi cho phép điều khiển. Tắt chia sẻ từ thông báo hoặc trong ứng dụng khi xong.
+## Điều khiển nguồn và âm thanh
+- Âm lượng tăng/giảm/tắt tiếng điều chỉnh luồng âm thanh media trên Host.
+- **Nguồn** mở menu nguồn Android; **Tắt màn hình** dùng quyền Quản trị thiết bị để khóa màn hình; **Đánh thức** gửi yêu cầu đánh thức màn hình trong thời gian ngắn.
+- Android thông thường không cho ứng dụng bên thứ ba bật điện thoại đã tắt nguồn hoàn toàn hoặc tắt nguồn hoàn toàn từ xa. Khóa màn hình cũng có thể làm thay đổi nội dung MediaProjection trên một số thiết bị.
 
-## Giới hạn
-- Đây là prototype: phải build và kiểm thử trên thiết bị thật trước khi dùng.
-- WebRTC hiện cấu hình STUN công khai; một số mạng di động/NAT nghiêm ngặt cần TURN riêng để kết nối ổn định.
-- Android 8.1 không cho ứng dụng thông thường tắt hoàn toàn màn hình vật lý mà vẫn đảm bảo MediaProjection tiếp tục cung cấp khung hình như scrcpy. Host phải giữ phiên chia sẻ có thông báo; không có tính năng chạy ẩn hoặc bỏ qua xác nhận.
-- Chủ máy Host phải đồng ý chia sẻ màn hình; quyền điều khiển cần bật thủ công trong Trợ năng.
-- Chế độ chạm hỗ trợ tap, long-press, swipe và nút điều hướng hệ thống cơ bản; chưa giả lập bàn phím, đa điểm hoặc mọi thao tác phần cứng.
+## Chạy nền và giới hạn nền tảng
+- Host dùng foreground service kèm thông báo thường trực và partial WakeLock; vuốt giao diện Host khỏi màn hình đa nhiệm không chủ động dừng dịch vụ.
+- Android vẫn có thể dừng tiến trình khi người dùng buộc dừng, khởi động lại máy, thu hồi quyền chia sẻ màn hình, hoặc hệ thống/nhà sản xuất giới hạn nền. Sau khi khởi động lại điện thoại, người dùng phải mở Host và cấp lại quyền chia sẻ màn hình.
+- Host phải đang online để Controller kết nối. Máy chủ signaling giữ trạng thái thiết bị online trong bộ nhớ; khi máy chủ khởi động lại, Host cần kết nối đăng ký lại.
+- WebRTC hiện dùng STUN công khai. Một số mạng NAT nghiêm ngặt cần TURN riêng; do đó kết nối qua mọi mạng Internet chưa thể bảo đảm khi chưa cấu hình TURN.
+- Cả hai ứng dụng dùng URL máy chủ đặt trong `SIGNALING_URL` ở hai module Android.
 
 ## Build
-GitHub Actions build hai APK debug độc lập, sau đó đính kèm vào artifact `TideusRemote-Android-APKs`.
+GitHub Actions workflow `.github/workflows/tideus-remote-apk.yml` tạo hai APK debug trong artifact `TideusRemote-Android-APKs`. Build thành công chỉ xác nhận biên dịch; cần kiểm tra trên điện thoại Android thật trước khi phát hành rộng rãi.
