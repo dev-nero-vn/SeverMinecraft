@@ -5,12 +5,14 @@ plugins {
 android {
     namespace = "vn.tideus.remote.host"
     compileSdk = 35
+    buildFeatures { buildConfig = true }
     defaultConfig {
         applicationId = "vn.tideus.remote.host"
         minSdk = 27
         targetSdk = 28
-        versionCode = 1
-        versionName = "0.2.0"
+        versionCode = 2
+        versionName = "1.0.0"
+        buildConfigField("String", "SIGNALING_URL", "\"wss://tideus-remote-signaling.onrender.com\"")
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
