@@ -41,15 +41,13 @@ jobs:
           bash -n TideusLinux/run.sh
           bash -n TideusLinux/scripts/setup-host.sh
 
-      - name: Package web manager source
-        run: |
-          cd TideusLinux
-          zip -qr ../TIDEUS-LINUX-web.zip README.md requirements.txt run.sh backend scripts tests web
+      - name: Remove generated Python cache
+        run: find TideusLinux -type d -name __pycache__ -prune -exec rm -rf {} +
 
       - name: Upload source package
         uses: actions/upload-artifact@v4
         with:
           name: TIDEUS-LINUX-Web
-          path: TIDEUS-LINUX-web.zip
+          path: TideusLinux/
           if-no-files-found: error
           retention-days: 14
