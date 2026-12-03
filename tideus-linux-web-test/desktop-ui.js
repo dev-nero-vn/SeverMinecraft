@@ -62,7 +62,7 @@ function openWindow(app){
  wireApp(win,app);
 }
 function appContent(app){
- if(app==="files")return '<div class="ld-toolbar"><button data-file-action="new">＋ Thư mục mới</button><button data-file-action="upload">↑ Tải lên</button><button data-file-action="delete">Xóa mục</button><input type="file" data-file-input hidden><span style="margin-left:auto;font-size:9px;color:#92a8be">/home/tideus</span></div><div class="ld-file-layout"><aside class="ld-file-sidebar"><button class="active">⌂ Home</button><button>▣ Desktop</button><button>↓ Downloads</button><button>▰ Documents</button><button>◩ Pictures</button><button>◫ Trash</button></aside><div class="ld-file-main"><div class="ld-file-grid" data-file-grid></div><p class="micro" data-file-message>Thư mục thử nghiệm chạy trong trình duyệt. Dữ liệu này chưa nằm trên Cloud disk.</p></div></div>';
+ if(app==="files")return '<div class="ld-toolbar"><button data-file-action="up">↶ Lên</button><button data-file-action="new">＋ Thư mục mới</button><button data-file-action="upload">↑ Tải lên</button><button data-file-action="rename">Đổi tên</button><button data-file-action="download">↓ Tải xuống</button><button data-file-action="delete">Xóa mục</button><input type="file" data-file-input hidden multiple><span data-file-path style="margin-left:auto;font-size:9px;color:#92a8be">/home/tideus</span></div><div class="ld-file-layout"><aside class="ld-file-sidebar"><button class="active" data-dir="Home">⌂ Home</button><button data-dir="Home/Desktop">▣ Desktop</button><button data-dir="Home/Downloads">↓ Downloads</button><button data-dir="Home/Documents">▰ Documents</button><button data-dir="Home/Pictures">◩ Pictures</button><button data-dir="Home/Trash">◫ Trash</button></aside><div class="ld-file-main"><div class="ld-file-grid" data-file-grid></div><p class="micro" data-file-message>Nhấp đúp vào thư mục để mở. Tệp tải lên được lưu trong bộ nhớ trình duyệt.</p></div></div>';
  if(app==="chrome"||app==="coccoc")return '<div class="ld-browser"><div class="ld-browser-toolbar"><button data-browser-back>←</button><button data-browser-forward>→</button><button data-browser-reload>↻</button><input data-browser-address value="https://www.google.com" aria-label="Địa chỉ trang web"><button data-browser-go>Đi</button><button data-browser-open>↗</button></div><div class="ld-browser-page"><div class="ld-appicon '+(app==="chrome"?"chrome":"coccoc")+'" style="margin:auto">'+(app==="chrome"?"◉":"C")+'</div><h2>'+(app==="chrome"?"Google Chrome":"Cốc Cốc")+'</h2><p>Trình duyệt trong desktop TIDEUS · giao diện thử nghiệm</p><div class="ld-browser-shortcuts"><button data-shortcut="https://www.google.com">Google</button><button data-shortcut="https://www.youtube.com">YouTube</button><button data-shortcut="https://github.com">GitHub</button></div><div class="ld-browser-note">Bản web test chưa có Chromium chạy bên trong. Nút ↗ sẽ mở địa chỉ trong tab trình duyệt thật của bạn. Khi kết nối Linux host, cửa sổ này sẽ được thay bằng luồng remote desktop.</div></div></div>';
  if(app==="waydroid")return '<div class="ld-waydroid"><p class="ld-kicker">ANDROID CONTAINER</p><h3 style="font-size:20px;margin:5px 0">Waydroid</h3><p>Android trong Linux Desktop · source 1.6.3</p><div class="ld-android-status"><span>● Linux host: chưa kết nối</span><span>Binder: chưa kiểm tra</span><span>Android image: chưa khởi tạo</span></div><div class="ld-android-apps"><button data-android-app="browser"><span class="ld-appicon chrome">◉</span>Browser</button><button data-android-app="files"><span class="ld-appicon files">▰</span>Files</button><button data-android-app="settings"><span class="ld-appicon settings">⚙</span>Settings</button><button data-android-app="install"><span class="ld-appicon android">＋</span>Cài APK</button></div><p style="margin-top:20px">Đây là màn hình mô phỏng. APK chỉ được cài thật khi Linux host đã khởi tạo Waydroid và có kết nối backend.</p></div>';
  if(app==="terminal")return '<div class="ld-terminal"><div class="ld-terminal-output" data-terminal-output>TIDEUS Linux Terminal [preview]\\nKhông phải shell Linux thật trong giai đoạn web test.\\nGõ help để xem các lệnh mô phỏng.\\n</div><form class="ld-terminal-line" data-terminal-form><b>tideus@ubuntu:~$</b><input data-terminal-input autocomplete="off" spellcheck="false" aria-label="Terminal command"></form></div>';
@@ -81,23 +81,110 @@ function makeDraggable(win){
  });
  bar.addEventListener("pointerup",()=>drag=null);
 }
-function wireApp(win,app){
- if(app==="files"){
-  const key="tideus-fs-preview";let items=[];
-  try{items=JSON.parse(localStorage.getItem(key)||"null")||[{name:"Desktop",type:"folder"},{name:"Documents",type:"folder"},{name:"Downloads",type:"folder"},{name:"Pictures",type:"folder"},{name:"Welcome.txt",type:"file"}];}catch(e){items=[];}
-  const grid=win.querySelector("[data-file-grid]"),msg=win.querySelector("[data-file-message]");
-  const draw=()=>{grid.innerHTML=items.map((x,i)=>'<button class="ld-file-item" data-index="'+i+'"><span class="glyph">'+(x.type==="folder"?"📁":"📄")+'</span><b>'+escapeHtml(x.name)+'</b></button>').join("");};
-  draw();
-  grid.addEventListener("click",e=>{const b=e.target.closest("[data-index]");if(b){grid.querySelectorAll(".ld-file-item").forEach(x=>x.classList.remove("selected"));b.classList.add("selected");}});
-  win.querySelectorAll("[data-file-action]").forEach(b=>b.addEventListener("click",()=>{
-   const act=b.dataset.fileAction;
-   if(act==="new"){const name=prompt("Tên thư mục mới:","New Folder");if(name&&name.trim()){items.push({name:name.trim(),type:"folder"});localStorage.setItem(key,JSON.stringify(items));draw();msg.textContent="Đã tạo thư mục trong dữ liệu preview của trình duyệt.";}}
-   if(act==="delete"){const selected=grid.querySelector(".selected");if(!selected){notify("Chưa chọn mục","Chọn một tệp hoặc thư mục trước.");return;}const idx=Number(selected.dataset.index);items.splice(idx,1);localStorage.setItem(key,JSON.stringify(items));draw();msg.textContent="Đã xóa mục khỏi dữ liệu preview.";}
-   if(act==="upload")win.querySelector("[data-file-input]").click();
-  }));
-  win.querySelector("[data-file-input]").addEventListener("change",e=>{const f=e.target.files[0];if(f){items.push({name:f.name,type:"file"});localStorage.setItem(key,JSON.stringify(items));draw();msg.textContent="Đã thêm tên tệp vào danh sách preview; nội dung chưa được tải lên Cloud.";notify("Đã chọn tệp",f.name+" chưa được truyền lên máy chủ.");}e.target.value="";});
- }
- if(app==="chrome"||app==="coccoc"){
+async function wireApp(win,app){
+   if(app==="files"){
+   const key="tideus-fs-structure-v3",dbName="tideus-files-db";
+   const seed={"Home":[
+    {name:"Desktop",type:"folder",id:"folder-desktop"},
+    {name:"Documents",type:"folder",id:"folder-documents"},
+    {name:"Downloads",type:"folder",id:"folder-downloads"},
+    {name:"Pictures",type:"folder",id:"folder-pictures"},
+    {name:"Trash",type:"folder",id:"folder-trash"},
+    {name:"Welcome.txt",type:"file",id:"welcome-file",size:78}
+   ],"Home/Desktop":[],"Home/Documents":[],"Home/Downloads":[],"Home/Pictures":[],"Home/Trash":[]};
+   let fs;
+   try{
+    fs=JSON.parse(localStorage.getItem(key)||"null");
+    if(!fs){const legacy=JSON.parse(localStorage.getItem("tideus-fs-preview")||"null");fs=JSON.parse(JSON.stringify(seed));if(Array.isArray(legacy))fs.Home=legacy.concat(fs.Home.filter(x=>!legacy.some(y=>y.name===x.name)));}
+   }catch(e){fs=JSON.parse(JSON.stringify(seed));}
+   ["Home","Home/Desktop","Home/Documents","Home/Downloads","Home/Pictures","Home/Trash"].forEach(p=>{if(!Array.isArray(fs[p]))fs[p]=seed[p]||[];});
+   let current="Home",selected=null;
+   const grid=win.querySelector("[data-file-grid]"),msg=win.querySelector("[data-file-message]"),pathLabel=win.querySelector("[data-file-path]"),picker=win.querySelector("[data-file-input]");
+   const persist=()=>{try{localStorage.setItem(key,JSON.stringify(fs));return true;}catch(e){notify("Không thể lưu","Bộ nhớ trình duyệt đã đầy.");return false;}};
+   const dbReady=new Promise(resolve=>{
+    if(!("indexedDB" in window)){resolve(null);return;}
+    const req=indexedDB.open(dbName,1);
+    req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains("blobs"))req.result.createObjectStore("blobs");};
+    req.onsuccess=()=>resolve(req.result);req.onerror=()=>resolve(null);
+   });
+   const blobAction=async(mode,id,blob)=>{
+    const db=await dbReady;if(!db)return null;
+    return new Promise(resolve=>{try{
+     const tx=db.transaction("blobs",mode),store=tx.objectStore("blobs");let req;
+     if(mode==="readwrite"&&blob)req=store.put(blob,id);else if(mode==="readwrite")req=store.delete(id);else req=store.get(id);
+     tx.oncomplete=()=>resolve(req&&req.result!==undefined?req.result:true);
+     tx.onerror=()=>resolve(null);tx.onabort=()=>resolve(null);
+    }catch(e){resolve(null);}});
+   };
+   const here=()=>fs[current]||(fs[current]=[]);
+   const itemSelected=()=>selected===null?null:here()[selected];
+   const parent=path=>path.includes("/")?path.slice(0,path.lastIndexOf("/")):"Home";
+   const draw=()=>{
+    pathLabel.textContent="/home/tideus"+(current==="Home"?"":current.slice(4));
+    const list=here();
+    grid.innerHTML=list.length?list.map((x,i)=>'<button class="ld-file-item" data-index="'+i+'" title="'+escapeHtml(x.name)+'"><span class="glyph">'+(x.type==="folder"?"📁":"📄")+'</span><b>'+escapeHtml(x.name)+'</b><small>'+(x.type==="folder"?"Thư mục":(x.size?Math.max(1,Math.round(x.size/1024))+" KB":"Tệp"))+'</small></button>').join(""):'<div class="micro" style="padding:24px">Thư mục này đang trống.</div>';
+    win.querySelectorAll("[data-dir]").forEach(b=>b.classList.toggle("active",b.dataset.dir===current));selected=null;
+   };
+   const downloadItem=async item=>{
+    if(!item||item.type==="folder"){notify("Chọn một tệp","Thư mục không thể tải xuống trực tiếp.");return;}
+    let blob=await blobAction("readonly",item.id);
+    if(!blob&&item.id==="welcome-file")blob=new Blob(["Chào mừng đến với TIDEUS LINUX!"],{type:"text/plain;charset=utf-8"});
+    if(!blob){notify("Không tìm thấy dữ liệu","Tệp này chưa có nội dung được lưu trong trình duyệt.");return;}
+    const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=item.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
+   };
+   const openItem=item=>{
+    if(!item)return;
+    if(item.type==="folder"){current=current+"/"+item.name;if(!Array.isArray(fs[current]))fs[current]=[];draw();msg.textContent="Đang mở thư mục "+item.name+".";}
+    else downloadItem(item);
+   };
+   draw();
+   grid.addEventListener("click",e=>{const b=e.target.closest("[data-index]");if(!b)return;selected=Number(b.dataset.index);grid.querySelectorAll(".ld-file-item").forEach(x=>x.classList.toggle("selected",x===b));});
+   grid.addEventListener("dblclick",e=>{const b=e.target.closest("[data-index]");if(!b)return;selected=Number(b.dataset.index);openItem(itemSelected());});
+   win.querySelectorAll("[data-dir]").forEach(b=>b.addEventListener("click",()=>{current=b.dataset.dir;draw();msg.textContent="Đã mở "+b.textContent.trim()+".";}));
+   win.querySelectorAll("[data-file-action]").forEach(b=>b.addEventListener("click",async()=>{
+    const act=b.dataset.fileAction;
+    if(act==="up"){if(current!=="Home"){current=parent(current);draw();msg.textContent="Đã quay lại thư mục cha.";}return;}
+    if(act==="new"){
+     const name=prompt("Tên thư mục mới:","New Folder");if(!name||!name.trim())return;const clean=name.trim();
+     if(/[\\/]/.test(clean)){notify("Tên không hợp lệ","Tên thư mục không được chứa dấu / hoặc \\ .");return;}
+     if(here().some(x=>x.name.toLowerCase()===clean.toLowerCase())){notify("Tên đã tồn tại","Hãy chọn tên khác.");return;}
+     here().push({name:clean,type:"folder",id:"dir-"+Date.now()});fs[current+"/"+clean]=[];persist();draw();msg.textContent="Đã tạo thư mục "+clean+".";
+    }
+    if(act==="rename"){
+     const item=itemSelected();if(!item){notify("Chưa chọn mục","Chọn một tệp hoặc thư mục trước.");return;}
+     const name=prompt("Tên mới:",item.name);if(!name||!name.trim())return;const clean=name.trim();
+     if(/[\\/]/.test(clean)||here().some(x=>x!==item&&x.name.toLowerCase()===clean.toLowerCase())){notify("Tên không hợp lệ","Tên bị trùng hoặc chứa dấu /.");return;}
+     const old=item.name;item.name=clean;
+     if(item.type==="folder"){
+      const oldPath=current+"/"+old,newPath=current+"/"+clean;
+      Object.keys(fs).filter(p=>p===oldPath||p.startsWith(oldPath+"/")).forEach(p=>{fs[newPath+p.slice(oldPath.length)]=fs[p];delete fs[p];});
+     }
+     persist();draw();msg.textContent="Đã đổi tên thành "+clean+".";
+    }
+    if(act==="download")downloadItem(itemSelected());
+    if(act==="delete"){
+     const item=itemSelected();if(!item){notify("Chưa chọn mục","Chọn một tệp hoặc thư mục trước.");return;}
+     if(!confirm("Chuyển "+item.name+" vào Thùng rác?"))return;
+     here().splice(selected,1);
+     if(current!=="Home/Trash"){if(!Array.isArray(fs["Home/Trash"]))fs["Home/Trash"]=[];fs["Home/Trash"].push(item);}
+     else{if(item.type==="file")await blobAction("readwrite",item.id);if(item.type==="folder")Object.keys(fs).filter(p=>p===current+"/"+item.name||p.startsWith(current+"/"+item.name+"/")).forEach(p=>delete fs[p]);}
+     persist();draw();msg.textContent="Đã xử lý mục đã chọn.";
+    }
+    if(act==="upload")picker.click();
+   }));
+   picker.addEventListener("change",async e=>{
+    const files=Array.from(e.target.files||[]);let added=0;
+    for(const file of files){
+     const id="file-"+Date.now()+"-"+Math.random().toString(36).slice(2,8);
+     const saved=await blobAction("readwrite",id,file);
+     if(saved!==null){here().push({name:file.name,type:"file",id,size:file.size,mime:file.type||"application/octet-stream"});added++;}
+    }
+    persist();draw();msg.textContent="Đã thêm "+added+" tệp vào "+current+".";if(files.length&&!added)notify("Không lưu được tệp","Trình duyệt không cấp bộ nhớ tệp IndexedDB.");e.target.value="";
+   });
+   const welcome=await blobAction("readonly","welcome-file");
+   if(!welcome)await blobAction("readwrite","welcome-file",new Blob(["Chào mừng đến với TIDEUS LINUX!\nĐây là tệp mẫu của trình quản lý tệp."],{type:"text/plain;charset=utf-8"}));
+  }
+if(app==="chrome"||app==="coccoc"){
   const addr=win.querySelector("[data-browser-address]");
   const open=()=>{let url=addr.value.trim();if(!/^https?:\/\//i.test(url))url="https://"+url;try{const parsed=new URL(url);if(!["http:","https:"].includes(parsed.protocol))throw new Error();window.open(parsed.href,"_blank","noopener");}catch(e){notify("Địa chỉ không hợp lệ","Nhập một URL http hoặc https.");}};
   win.querySelector("[data-browser-go]").onclick=open;win.querySelector("[data-browser-open]").onclick=open;
