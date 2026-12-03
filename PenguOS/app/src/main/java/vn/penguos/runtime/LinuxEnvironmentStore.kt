@@ -51,7 +51,7 @@ class LinuxEnvironmentStore(context: Context) {
 
     fun create(name: String, distroId: String, architecture: String = "aarch64"): LinuxEnvironment = lock.write {
         val safeName = name.trim()
-        require(safeName.matches(Regex("[A-Za-z][A-Za-z0-9 _-]{1,27}"))) {
+        require(safeName.matches(Regex("[A-Za-z][A-Za-z0-9 ._-]{1,27}"))) {
             "Tên môi trường phải có 2–28 ký tự và bắt đầu bằng chữ."
         }
         require(distroId.matches(Regex("[a-z0-9-]{2,24}"))) { "Mã distro không hợp lệ." }
