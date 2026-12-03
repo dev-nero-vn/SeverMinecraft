@@ -359,6 +359,13 @@ class InstanceManager:
             db.execute("DELETE FROM instances WHERE id = ?", (instance_id,))
 
     def open_instance(self, instance_id: str) -> dict[str, Any]:
+        item = self._get(instance_id)
+        if not item:
+            raise ManagerError("Không tìm thấy máy Android.")
+        if item["status"] == "preparing":
+            raise ManagerError("Máy đang tải Android image và chuẩn bị dữ liệu. Chờ trạng thái chuyển sang Đang chạy rồi mở máy.")
+        if item["status"] == "error":
+            raise ManagerError(item["last_error"] or "Máy Android đang có lỗi. Xem thông báo trên thẻ máy.")
         item = self.start_instance(instance_id)
         host = self.host_summary()
         if not host["adb_ok"]:
@@ -367,6 +374,7 @@ class InstanceManager:
             raise ManagerError("Chưa cài scrcpy trên Linux host.")
         if not host["display_ok"]:
             raise ManagerError("Không tìm thấy phiên đồ họa Wayland/X11. Hãy chạy manager từ terminal trong màn hình Linux.")
+        self._update(instance_id, progress="Đang kết nối ADB và mở màn hình Android…", last_error="")
         worker = threading.Thread(
             target=self._open_screen,
             args=(instance_id, int(item["adb_port"]), item["name"]),
@@ -374,11 +382,9 @@ class InstanceManager:
             daemon=True,
         )
         worker.start()
-        self._update(instance_id, progress="Đang kết nối ADB và mở màn hình Android…")
         return self._get(instance_id) or {}
 
-    @staticmethod
-    def _open_screen(instance_id: str, port: int, name: str) -> None:
+    def _open_screen(self, instance_id: str, port: int, name: str) -> None:
         serial = f"127.0.0.1:{port}"
         try:
             connect = _run(["adb", "connect", serial], timeout=15)
@@ -394,7 +400,7 @@ class InstanceManager:
                 time.sleep(3)
             if not ready:
                 raise ManagerError("Android chưa hoàn tất khởi động. Thử chạm Mở máy lại sau ít phút.")
-            subprocess.Popen(
+            process = subprocess.Popen(
                 [
                     "scrcpy", "--serial", serial,
                     "--window-title", f"TIDEUS LINUX · {name}",
@@ -403,9 +409,14 @@ class InstanceManager:
                 ],
                 stdin=subprocess.DEVNULL,
                 stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
+                stderr=subprocess.PIPE,
+                text=True,
                 start_new_session=True,
             )
-        except Exception:
-            # The UI can retry; container state remains available for diagnostics.
-            pass
+            time.sleep(0.35)
+            if process.poll() is not None:
+                detail = process.stderr.read().strip() if process.stderr else ""
+                raise ManagerError(detail or "scrcpy không mở được cửa sổ Android.")
+            self._update(instance_id, progress="Đã mở màn hình Android trong cửa sổ scrcpy.", last_error="")
+        except Exception as exc:
+            self._update(instance_id, progress="Không mở được màn hình Android.", last_error=str(exc)[:800])
