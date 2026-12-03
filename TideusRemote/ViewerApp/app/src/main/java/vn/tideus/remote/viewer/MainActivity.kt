@@ -1,6 +1,9 @@
 package vn.tideus.remote.viewer
 
 import android.app.AlertDialog
+import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.text.InputType
 import android.view.Gravity
@@ -15,8 +18,12 @@ import kotlin.math.abs
 
 class MainActivity : AppCompatActivity() {
     private lateinit var credentialInput: EditText
-    private lateinit var status: TextView
+    private lateinit var dashboardStatus: TextView
+    private lateinit var remoteStatus: TextView
     private lateinit var renderer: SurfaceViewRenderer
+    private lateinit var placeholder: TextView
+    private lateinit var dashboard: View
+    private lateinit var remoteScreen: View
     private var rtc: ViewerRtc? = null
     private var egl: EglBase? = null
     private var downX = 0f
@@ -26,88 +33,215 @@ class MainActivity : AppCompatActivity() {
     private var downAt = 0L
     private val remoteAspect = 9f / 16f
     private val prefs by lazy { getSharedPreferences("controller", MODE_PRIVATE) }
+    private val ink = Color.rgb(242, 246, 255)
+    private val muted = Color.rgb(151, 164, 188)
+    private val violet = Color.rgb(132, 112, 255)
+    private val panel = Color.rgb(19, 28, 44)
+    private val canvas = Color.rgb(8, 13, 24)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.statusBarColor = 0xFF090D17.toInt()
-        window.navigationBarColor = 0xFF090D17.toInt()
-        val root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(14), dp(10), dp(14), dp(10))
-            setBackgroundColor(0xFF090D17.toInt())
-        }
-        root.addView(label("TIDEUS  /  CONTROLLER", 12f, 0xFF9A8CFF.toInt(), true))
-        root.addView(label("Thiết bị của bạn", 23f, 0xFFFFFFFF.toInt(), true))
-        status = label("Chưa kết nối", 13f, 0xFF9BA7BC.toInt())
-        root.addView(status)
-
-        val pairing = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(12), dp(10), dp(12), dp(10))
-            background = android.graphics.drawable.GradientDrawable().apply {
-                setColor(0xFF141C2B.toInt()); cornerRadius = dp(16).toFloat()
-                setStroke(dp(1), 0xFF27334A.toInt())
-            }
-        }
-        pairing.addView(label("LIÊN KẾT HOST", 11f, 0xFF9A8CFF.toInt(), true))
-        credentialInput = EditText(this).apply {
-            hint = "Nhập ID hoặc Token của Host"
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
-            setSingleLine(true)
-            setTextColor(0xFFFFFFFF.toInt())
-            setHintTextColor(0xFF75839A.toInt())
-            setPadding(dp(10), 0, dp(10), 0)
-            setBackgroundColor(0xFF202B3D.toInt())
-            setText(prefs.getString("credential", ""))
-        }
-        pairing.addView(credentialInput, LinearLayout.LayoutParams(-1, dp(48)))
-        pairing.addView(button("LƯU THIẾT BỊ VÀ KẾT NỐI", true) { saveAndConnect() })
-        pairing.addView(button("XÓA THIẾT BỊ ĐÃ LƯU", false) {
-            disconnect()
-            prefs.edit().remove("credential").remove("device_name").apply()
-            credentialInput.setText("")
-            status.text = "Đã xóa thông tin ghép thiết bị"
-        })
-        root.addView(pairing)
-
-        renderer = SurfaceViewRenderer(this).apply { setBackgroundColor(0xFF02050B.toInt()) }
+        window.statusBarColor = canvas
+        window.navigationBarColor = canvas
+        window.decorView.systemUiVisibility = 0
         egl = EglBase.create()
+        renderer = SurfaceViewRenderer(this).apply { setBackgroundColor(Color.BLACK) }
         renderer.init(egl!!.eglBaseContext, null)
         renderer.setEnableHardwareScaler(true)
         renderer.setMirror(false)
         renderer.setScalingType(RendererCommon.ScalingType.SCALE_ASPECT_FIT)
-        root.addView(renderer, LinearLayout.LayoutParams(-1, 0, 1f))
         renderer.setOnTouchListener { view, event -> handleRemoteTouch(view, event) }
 
-        val controls = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        val row1 = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
-        row1.addView(controlButton("‹", "back"), LinearLayout.LayoutParams(0, dp(44), 1f))
-        row1.addView(controlButton("⌂", "home"), LinearLayout.LayoutParams(0, dp(44), 1f))
-        row1.addView(controlButton("▢", "recents"), LinearLayout.LayoutParams(0, dp(44), 1f))
-        row1.addView(button("⌨", false) { showKeyboardDialog() }, LinearLayout.LayoutParams(0, dp(44), 1f))
-        controls.addView(row1)
-        val row2 = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
-        row2.addView(controlButton("VOL+", "volume_up"), LinearLayout.LayoutParams(0, dp(44), 1f))
-        row2.addView(controlButton("VOL−", "volume_down"), LinearLayout.LayoutParams(0, dp(44), 1f))
-        row2.addView(controlButton("MUTE", "mute"), LinearLayout.LayoutParams(0, dp(44), 1f))
-        row2.addView(controlButton("NGUỒN", "power_menu"), LinearLayout.LayoutParams(0, dp(44), 1f))
-        controls.addView(row2)
-        val row3 = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
-        row3.addView(controlButton("TẮT MÀN HÌNH", "screen_off"), LinearLayout.LayoutParams(0, dp(42), 1f))
-        row3.addView(controlButton("ĐÁNH THỨC", "screen_on"), LinearLayout.LayoutParams(0, dp(42), 1f))
-        controls.addView(row3)
-        root.addView(controls)
-        root.addView(label("Vuốt/chạm trực tiếp · Host cần bật Trợ năng", 10f, 0xFF657187.toInt()))
+        dashboard = buildDashboard()
+        remoteScreen = buildRemoteScreen()
+        val root = FrameLayout(this).apply {
+            setBackgroundColor(canvas)
+            addView(dashboard, FrameLayout.LayoutParams(-1, -1))
+            addView(remoteScreen, FrameLayout.LayoutParams(-1, -1))
+        }
         setContentView(root)
+        showDashboard()
 
         val saved = prefs.getString("credential", null)
-        if (!saved.isNullOrBlank()) connectToHost(saved)
+        if (!saved.isNullOrBlank()) {
+            credentialInput.setText(saved)
+            connectToHost(saved)
+        }
+    }
+
+    private fun buildDashboard(): View {
+        val scroll = ScrollView(this).apply { isFillViewport = true }
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(18), dp(20), dp(28))
+            setBackgroundColor(canvas)
+        }
+        val brand = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
+        val logo = TextView(this).apply {
+            text = "T"; textSize = 24f; setTextColor(Color.WHITE); gravity = Gravity.CENTER
+            typeface = Typeface.DEFAULT_BOLD
+            background = rounded(violet, 18, 0)
+        }
+        brand.addView(logo, LinearLayout.LayoutParams(dp(48), dp(48)))
+        val brandText = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(12), 0, 0, 0)
+            addView(label("TIDEUS REMOTE", 13f, ink, true))
+            addView(label("CLOUD DEVICE CONTROL", 9f, muted, true))
+        }
+        brand.addView(brandText, LinearLayout.LayoutParams(0, -2, 1f))
+        brand.addView(pill("CONTROLLER", violet))
+        content.addView(brand)
+        content.addView(label("Điều khiển thiết bị", 27f, ink, true).apply {
+            setPadding(0, dp(25), 0, dp(3))
+        })
+        content.addView(label("Quản lý và truy cập điện thoại Host từ xa.", 13f, muted))
+
+        val deviceCard = card()
+        val top = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
+        val deviceIcon = TextView(this).apply {
+            text = "▣"; textSize = 25f; gravity = Gravity.CENTER
+            setTextColor(Color.rgb(176, 166, 255)); background = rounded(Color.rgb(46, 43, 82), 14, 0)
+        }
+        top.addView(deviceIcon, LinearLayout.LayoutParams(dp(52), dp(52)))
+        val deviceInfo = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(12), 0, 0, 0)
+            addView(label(prefs.getString("device_name", "Vivo 1718") ?: "Vivo 1718", 16f, ink, true))
+            addView(label("Android Host · Thiết bị đã ghép", 11f, muted))
+        }
+        top.addView(deviceInfo, LinearLayout.LayoutParams(0, -2, 1f))
+        top.addView(pill("SAVED", Color.rgb(53, 173, 135)))
+        deviceCard.addView(top)
+        deviceCard.addView(divider())
+        dashboardStatus = label("Chưa kết nối", 13f, muted, false)
+        deviceCard.addView(dashboardStatus)
+        deviceCard.addView(actionButton("MỞ THIẾT BỊ", true) {
+            val credential = prefs.getString("credential", null)
+            if (!credential.isNullOrBlank()) connectToHost(credential)
+            else credentialInput.requestFocus()
+        })
+        content.addView(deviceCard)
+
+        val pairCard = card()
+        pairCard.addView(label("LIÊN KẾT THIẾT BỊ MỚI", 11f, violet, true))
+        pairCard.addView(label("Nhập ID hoặc Token hiển thị trong ứng dụng Host. Chỉ cần ghép một lần.", 12f, muted))
+        credentialInput = EditText(this).apply {
+            hint = "ID hoặc Token của Host"
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+            setSingleLine(true)
+            textSize = 14f
+            setTextColor(ink)
+            setHintTextColor(Color.rgb(104, 119, 143))
+            setPadding(dp(14), 0, dp(14), 0)
+            background = rounded(Color.rgb(11, 18, 31), 13, Color.rgb(42, 55, 77))
+            setSelectAllOnFocus(false)
+        }
+        pairCard.addView(credentialInput, LinearLayout.LayoutParams(-1, dp(52)).apply {
+            topMargin = dp(12)
+        })
+        pairCard.addView(actionButton("LƯU VÀ KẾT NỐI", true) { saveAndConnect() })
+        pairCard.addView(actionButton("XÓA THIẾT BỊ ĐÃ LƯU", false) {
+            disconnect()
+            prefs.edit().remove("credential").remove("device_name").apply()
+            credentialInput.setText("")
+            dashboardStatus.text = "Đã xóa thông tin ghép thiết bị"
+        })
+        content.addView(pairCard)
+
+        val tips = card()
+        tips.addView(label("TRUY CẬP MỌI LÚC", 11f, violet, true))
+        tips.addView(label("Host cần đang bật, có mạng và đã cho phép chia sẻ màn hình. Khi Controller thoát, Host vẫn tiếp tục chạy nền.", 12f, muted))
+        content.addView(tips)
+        content.addView(label("TIDEUS REMOTE  ·  SECURE DEVICE LINK", 9f, Color.rgb(91, 107, 132), true).apply {
+            gravity = Gravity.CENTER
+            setPadding(0, dp(22), 0, 0)
+        })
+        scroll.addView(content)
+        return scroll
+    }
+
+    private fun buildRemoteScreen(): View {
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(12), dp(8), dp(12), dp(8))
+            setBackgroundColor(canvas)
+        }
+        val toolbar = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
+        toolbar.addView(actionButton("‹", false, 44) { showDashboard() }, LinearLayout.LayoutParams(dp(44), dp(42)))
+        val titleBlock = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(9), 0, 0, 0)
+            addView(label("Vivo 1718", 16f, ink, true))
+            remoteStatus = label("Đang kết nối Host…", 10f, muted)
+            addView(remoteStatus)
+        }
+        toolbar.addView(titleBlock, LinearLayout.LayoutParams(0, -2, 1f))
+        toolbar.addView(pill("REMOTE", violet))
+        root.addView(toolbar)
+
+        val displayLabel = LinearLayout(this).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(2), dp(8), dp(2), dp(8))
+            addView(label("MÀN HÌNH THIẾT BỊ", 10f, muted, true), LinearLayout.LayoutParams(0, -2, 1f))
+            addView(pill("WEBRTC", Color.rgb(54, 163, 135)))
+        }
+        root.addView(displayLabel)
+        val display = FrameLayout(this).apply {
+            background = rounded(Color.BLACK, 18, Color.rgb(40, 53, 76))
+            clipToOutline = true
+        }
+        display.addView(renderer, FrameLayout.LayoutParams(-1, -1))
+        placeholder = TextView(this).apply {
+            text = "ĐANG CHỜ HÌNH ẢNH HOST\n\nMở Host và bật chia sẻ màn hình để bắt đầu."
+            textSize = 12f; gravity = Gravity.CENTER
+            setTextColor(Color.rgb(147, 161, 186))
+            setLineSpacing(dp(4).toFloat(), 1f)
+        }
+        display.addView(placeholder, FrameLayout.LayoutParams(-1, -1))
+        root.addView(display, LinearLayout.LayoutParams(-1, 0, 1f).apply {
+            bottomMargin = dp(8)
+        })
+
+        val navigation = LinearLayout(this).apply {
+            gravity = Gravity.CENTER
+            background = rounded(panel, 18, Color.rgb(38, 51, 72))
+            setPadding(dp(5), dp(5), dp(5), dp(5))
+        }
+        navigation.addView(controlTile("‹", "BACK", "back"), LinearLayout.LayoutParams(0, dp(58), 1f))
+        navigation.addView(controlTile("⌂", "HOME", "home"), LinearLayout.LayoutParams(0, dp(58), 1f))
+        navigation.addView(controlTile("▢", "RECENT", "recents"), LinearLayout.LayoutParams(0, dp(58), 1f))
+        navigation.addView(simpleTile("⌨", "KEYBOARD") { showKeyboardDialog() }, LinearLayout.LayoutParams(0, dp(58), 1f))
+        root.addView(navigation)
+
+        val audio = LinearLayout(this).apply {
+            gravity = Gravity.CENTER
+            setPadding(0, dp(7), 0, 0)
+        }
+        audio.addView(slimControl("−", "Giảm âm") { rtc?.sendSystemAction("volume_down") }, LinearLayout.LayoutParams(0, dp(42), 1f))
+        audio.addView(slimControl("＋", "Tăng âm") { rtc?.sendSystemAction("volume_up") }, LinearLayout.LayoutParams(0, dp(42), 1f))
+        audio.addView(slimControl("◖", "Tắt tiếng") { rtc?.sendSystemAction("mute") }, LinearLayout.LayoutParams(0, dp(42), 1f))
+        root.addView(audio)
+
+        val power = LinearLayout(this).apply {
+            gravity = Gravity.CENTER
+        }
+        power.addView(slimControl("⏻", "Nguồn") { rtc?.sendSystemAction("power_menu") }, LinearLayout.LayoutParams(0, dp(42), 1f))
+        power.addView(slimControl("☾", "Tắt màn hình") { rtc?.sendSystemAction("screen_off") }, LinearLayout.LayoutParams(0, dp(42), 1f))
+        power.addView(slimControl("◉", "Đánh thức") { rtc?.sendSystemAction("screen_on") }, LinearLayout.LayoutParams(0, dp(42), 1f))
+        root.addView(power)
+        root.addView(label("Các lệnh được gửi trực tiếp đến điện thoại Host", 9f, Color.rgb(105, 120, 144)).apply {
+            gravity = Gravity.CENTER
+            setPadding(0, dp(3), 0, 0)
+        })
+        return root
     }
 
     private fun saveAndConnect() {
         val credential = credentialInput.text.toString().trim()
         if (credential.length < 12) {
-            status.text = "ID hoặc Token chưa hợp lệ"
+            dashboardStatus.text = "ID hoặc Token chưa hợp lệ"
             return
         }
         prefs.edit().putString("credential", credential).apply()
@@ -115,14 +249,29 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun connectToHost(credential: String) {
-        disconnect(false)
+        if (rtc != null) {
+            showRemote()
+            return
+        }
+        showRemote()
         try {
             rtc = ViewerRtc(this, BuildConfig.SIGNALING_URL, credential, renderer, egl!!) { message ->
-                runOnUiThread { status.text = message }
+                runOnUiThread {
+                    dashboardStatus.text = message
+                    remoteStatus.text = message
+                    val connected = message.contains("CONNECTED", true) || message.contains("connected", true)
+                    if (connected) placeholder.visibility = View.GONE
+                    if (message.contains("offline", true) || message.contains("ngoại tuyến", true)) {
+                        placeholder.visibility = View.VISIBLE
+                        placeholder.text = "HOST ĐANG NGOẠI TUYẾN\n\nMở ứng dụng Host để kết nối lại."
+                    }
+                }
             }
             rtc!!.connect()
         } catch (e: Exception) {
-            status.text = "Không thể kết nối: ${e.message ?: "lỗi khởi tạo"}"
+            dashboardStatus.text = "Không thể kết nối: ${e.message ?: "lỗi khởi tạo"}"
+            remoteStatus.text = dashboardStatus.text
+            placeholder.visibility = View.VISIBLE
             disconnect(false)
         }
     }
@@ -132,18 +281,18 @@ class MainActivity : AppCompatActivity() {
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 downAt = System.currentTimeMillis()
-                val p = mapToRemote(view, event.x, event.y)
-                downX = p.first; downY = p.second; lastX = downX; lastY = downY
+                val point = mapToRemote(view, event.x, event.y)
+                downX = point.first; downY = point.second; lastX = downX; lastY = downY
                 return true
             }
             MotionEvent.ACTION_MOVE -> {
-                val p = mapToRemote(view, event.x, event.y)
-                lastX = p.first; lastY = p.second
+                val point = mapToRemote(view, event.x, event.y)
+                lastX = point.first; lastY = point.second
                 return true
             }
             MotionEvent.ACTION_UP -> {
-                val p = mapToRemote(view, event.x, event.y)
-                lastX = p.first; lastY = p.second
+                val point = mapToRemote(view, event.x, event.y)
+                lastX = point.first; lastY = point.second
                 val duration = (System.currentTimeMillis() - downAt).coerceAtLeast(1L)
                 val travel = abs(lastX - downX) + abs(lastY - downY)
                 when {
@@ -172,43 +321,108 @@ class MainActivity : AppCompatActivity() {
             contentWidth = view.width.toFloat(); contentHeight = contentWidth / remoteAspect
             left = 0f; top = (view.height - contentHeight) / 2f
         }
-        return Pair(((x-left)/contentWidth).coerceIn(0f,1f), ((y-top)/contentHeight).coerceIn(0f,1f))
-    }
-
-    private fun controlButton(label: String, action: String) = button(label, false) {
-        rtc?.sendSystemAction(action)
+        return Pair(((x - left) / contentWidth).coerceIn(0f, 1f), ((y - top) / contentHeight).coerceIn(0f, 1f))
     }
 
     private fun showKeyboardDialog() {
-        val edit = EditText(this).apply {
+        val input = EditText(this).apply {
             hint = "Nhập nội dung cho ô đang chọn trên Host"
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE
             minLines = 2
         }
-        AlertDialog.Builder(this).setTitle("Bàn phím từ xa").setView(edit)
+        AlertDialog.Builder(this).setTitle("Bàn phím từ xa").setView(input)
             .setNegativeButton("Hủy", null)
-            .setPositiveButton("Gửi") { _, _ -> rtc?.sendText(edit.text.toString()) }
+            .setPositiveButton("Gửi") { _, _ -> rtc?.sendText(input.text.toString()) }
             .show()
+    }
+
+    private fun showDashboard() {
+        dashboard.visibility = View.VISIBLE
+        remoteScreen.visibility = View.GONE
+    }
+
+    private fun showRemote() {
+        dashboard.visibility = View.GONE
+        remoteScreen.visibility = View.VISIBLE
+        if (rtc == null) {
+            placeholder.visibility = View.VISIBLE
+            placeholder.text = "ĐANG CHỜ HÌNH ẢNH HOST\n\nMở Host và bật chia sẻ màn hình để bắt đầu."
+        }
     }
 
     private fun disconnect(updateStatus: Boolean = true) {
         rtc?.stop(); rtc = null
-        if (updateStatus && ::status.isInitialized) status.text = "Đã ngắt Controller · Host vẫn tiếp tục chạy"
+        if (updateStatus && ::dashboardStatus.isInitialized) dashboardStatus.text = "Đã ngắt Controller · Host vẫn chạy nền"
+        if (::remoteStatus.isInitialized && updateStatus) remoteStatus.text = "Đã ngắt kết nối"
+    }
+
+    private fun card() = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        setPadding(dp(16), dp(15), dp(16), dp(15))
+        background = rounded(panel, 20, Color.rgb(39, 52, 74))
+        layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(16) }
     }
 
     private fun label(value: String, size: Float, color: Int, bold: Boolean = false) = TextView(this).apply {
         text = value; textSize = size; setTextColor(color)
-        if (bold) setTypeface(typeface, android.graphics.Typeface.BOLD)
-        setPadding(0, dp(4), 0, dp(5))
+        if (bold) typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+        setPadding(0, dp(3), 0, dp(4))
     }
 
-    private fun button(value: String, primary: Boolean, action: () -> Unit) = Button(this).apply {
-        text = value; isAllCaps = false; textSize = 11f
-        setTextColor(0xFFFFFFFF.toInt())
-        setPadding(dp(3), 0, dp(3), 0)
-        backgroundTintList = android.content.res.ColorStateList.valueOf(
-            if (primary) 0xFF6654E8.toInt() else 0xFF26344B.toInt()
-        )
+    private fun rounded(color: Int, radius: Int, stroke: Int) = GradientDrawable().apply {
+        setColor(color); cornerRadius = dp(radius).toFloat()
+        if (stroke != 0) setStroke(dp(1), stroke)
+    }
+
+    private fun pill(value: String, color: Int) = TextView(this).apply {
+        text = value; textSize = 9f; typeface = Typeface.DEFAULT_BOLD
+        setTextColor(Color.WHITE); gravity = Gravity.CENTER
+        setPadding(dp(10), dp(7), dp(10), dp(7))
+        background = rounded(color, 40, 0)
+    }
+
+    private fun divider() = View(this).apply {
+        setBackgroundColor(Color.rgb(42, 55, 76))
+        layoutParams = LinearLayout.LayoutParams(-1, dp(1)).apply {
+            topMargin = dp(14); bottomMargin = dp(10)
+        }
+    }
+
+    private fun actionButton(value: String, primary: Boolean, height: Int = 48, action: () -> Unit) = TextView(this).apply {
+        text = value; textSize = 12f; typeface = Typeface.DEFAULT_BOLD
+        gravity = Gravity.CENTER; setTextColor(Color.WHITE)
+        background = if (primary)
+            GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
+                intArrayOf(Color.rgb(117, 95, 255), Color.rgb(91, 112, 247))).apply { cornerRadius = dp(14).toFloat() }
+        else rounded(Color.rgb(35, 48, 68), 14, 0)
+        setOnClickListener { action() }
+        layoutParams = LinearLayout.LayoutParams(-1, dp(height)).apply { topMargin = dp(9) }
+    }
+
+    private fun controlTile(symbol: String, name: String, action: String) = simpleTile(symbol, name) {
+        rtc?.sendSystemAction(action)
+    }
+
+    private fun simpleTile(symbol: String, name: String, action: () -> Unit) = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        gravity = Gravity.CENTER
+        isClickable = true
+        isFocusable = true
+        addView(TextView(this@MainActivity).apply {
+            text = symbol; textSize = 21f; setTextColor(ink); gravity = Gravity.CENTER
+        })
+        addView(TextView(this@MainActivity).apply {
+            text = name; textSize = 8f; setTextColor(muted); gravity = Gravity.CENTER
+        })
+        setOnClickListener { action() }
+    }
+
+    private fun slimControl(symbol: String, name: String, action: () -> Unit) = TextView(this).apply {
+        text = "$symbol   $name"; textSize = 10f; gravity = Gravity.CENTER
+        setTextColor(ink); background = rounded(panel, 12, Color.rgb(39, 52, 74))
+        layoutParams = LinearLayout.LayoutParams(0, dp(38), 1f).apply {
+            marginStart = dp(3); marginEnd = dp(3)
+        }
         setOnClickListener { action() }
     }
 

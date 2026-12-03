@@ -3,10 +3,14 @@ package vn.tideus.remote.host
 import android.app.Activity
 import android.app.admin.DevicePolicyManager
 import android.content.*
+import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import android.media.projection.MediaProjectionManager
 import android.os.Bundle
 import android.provider.Settings
 import android.util.Base64
+import android.view.Gravity
 import android.widget.*
 import androidx.appcompat.app.AppCompatActivity
 import java.security.SecureRandom
@@ -16,17 +20,23 @@ class MainActivity : AppCompatActivity() {
     private lateinit var controlSwitch: Switch
     private val prefs by lazy { getSharedPreferences("host", MODE_PRIVATE) }
     private val projectionRequest = 7001
+    private val canvas = Color.rgb(8, 13, 24)
+    private val panel = Color.rgb(19, 28, 44)
+    private val ink = Color.rgb(242, 246, 255)
+    private val muted = Color.rgb(151, 164, 188)
+    private val violet = Color.rgb(132, 112, 255)
 
     private val statusReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
-            statusText.text = intent?.getStringExtra(HostStreamService.EXTRA_STATUS) ?: "Đang hoạt động"
+            statusText.text = intent?.getStringExtra(HostStreamService.EXTRA_STATUS) ?: "Host đang hoạt động"
         }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.statusBarColor = 0xFF090D17.toInt()
-        window.navigationBarColor = 0xFF090D17.toInt()
+        window.statusBarColor = canvas
+        window.navigationBarColor = canvas
+
         val deviceId = prefs.getString("device_id", null) ?: createKey(18).also {
             prefs.edit().putString("device_id", it).apply()
         }
@@ -34,51 +44,68 @@ class MainActivity : AppCompatActivity() {
             prefs.edit().putString("device_token", it).apply()
         }
 
+        val scroll = ScrollView(this).apply { isFillViewport = true }
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(20), dp(22), dp(20), dp(22))
-            setBackgroundColor(0xFF090D17.toInt())
+            setPadding(dp(20), dp(20), dp(20), dp(28))
+            setBackgroundColor(canvas)
         }
-        root.addView(text("TIDEUS  /  HOST", 12f, 0xFF9A8CFF.toInt(), true))
-        root.addView(text("Biến điện thoại thành thiết bị từ xa", 23f, 0xFFFFFFFF.toInt(), true))
-        root.addView(text("Thiết bị này sẽ phát màn hình và nhận lệnh từ Controller.", 13f, 0xFF9BA7BC.toInt()))
-
-        val identity = card()
-        identity.addView(text("THÔNG TIN GHÉP THIẾT BỊ", 11f, 0xFF9A8CFF.toInt(), true))
-        identity.addView(text("ID thiết bị", 12f, 0xFF9BA7BC.toInt()))
-        identity.addView(text(deviceId, 15f, 0xFFFFFFFF.toInt(), true))
-        identity.addView(actionButton("Sao chép ID") { copy(deviceId, "ID") })
-        identity.addView(text("Token thiết bị", 12f, 0xFF9BA7BC.toInt()))
-        identity.addView(text(token, 14f, 0xFFFFFFFF.toInt(), true))
-        identity.addView(actionButton("Sao chép Token") { copy(token, "Token") })
-        identity.addView(text("Chỉ cần nhập ID hoặc Token ở Controller. Hãy giữ bí mật cả hai thông tin này.", 12f, 0xFF9BA7BC.toInt()))
-        root.addView(identity)
-
-        val serviceCard = card()
-        serviceCard.addView(text("TRẠNG THÁI HOST", 11f, 0xFF9A8CFF.toInt(), true))
-        statusText = text("Chưa bật dịch vụ", 16f, 0xFFFFFFFF.toInt(), true)
-        serviceCard.addView(statusText)
-        serviceCard.addView(text("Máy chủ: ${BuildConfig.SIGNALING_URL}", 11f, 0xFF9BA7BC.toInt()))
-        controlSwitch = Switch(this).apply {
-            text = "Cho phép điều khiển màn hình và âm lượng"
-            setTextColor(0xFFFFFFFF.toInt())
-            isChecked = prefs.getBoolean("allow_control", true)
-            setOnCheckedChangeListener { _, checked -> prefs.edit().putBoolean("allow_control", checked).apply() }
+        val header = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
+        header.addView(TextView(this).apply {
+            text = "T"; textSize = 24f; typeface = Typeface.DEFAULT_BOLD
+            gravity = Gravity.CENTER; setTextColor(Color.WHITE)
+            background = rounded(violet, 17, 0)
+        }, LinearLayout.LayoutParams(dp(48), dp(48)))
+        val brand = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(12), 0, 0, 0)
+            addView(text("TIDEUS REMOTE", 13f, ink, true))
+            addView(text("HOST DEVICE NODE", 9f, muted, true))
         }
-        serviceCard.addView(controlSwitch)
-        serviceCard.addView(actionButton("BẬT HOST VÀ CHIA SẺ MÀN HÌNH", true) { requestCapture() })
-        serviceCard.addView(actionButton("DỪNG HOST") {
+        header.addView(brand, LinearLayout.LayoutParams(0, -2, 1f))
+        header.addView(pill("HOST APP", violet))
+        root.addView(header)
+        root.addView(text("Thiết bị của bạn", 27f, ink, true).apply {
+            setPadding(0, dp(24), 0, 0)
+        })
+        root.addView(text("Luôn sẵn sàng để Controller truy cập từ xa.", 13f, muted))
+
+        val statusCard = card()
+        statusCard.addView(text("TRẠNG THÁI THIẾT BỊ", 10f, violet, true))
+        val statusRow = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
+        statusRow.addView(TextView(this).apply {
+            text = "●"; textSize = 17f; setTextColor(Color.rgb(59, 202, 153))
+        })
+        statusText = text("Chưa bật Host", 16f, ink, true).apply {
+            setPadding(dp(8), 0, 0, 0)
+        }
+        statusRow.addView(statusText, LinearLayout.LayoutParams(0, -2, 1f))
+        statusRow.addView(pill("ANDROID HOST", Color.rgb(43, 103, 101)))
+        statusCard.addView(statusRow)
+        statusCard.addView(text("Máy chủ báo hiệu: ${BuildConfig.SIGNALING_URL}", 10f, muted))
+        statusCard.addView(switchControl())
+        statusCard.addView(actionButton("BẬT HOST VÀ CHIA SẺ MÀN HÌNH", true) { requestCapture() })
+        statusCard.addView(actionButton("DỪNG HOST", false) {
             stopService(Intent(this, HostStreamService::class.java))
             statusText.text = "Đã dừng Host"
         })
-        root.addView(serviceCard)
+        root.addView(statusCard)
+
+        val identity = card()
+        identity.addView(text("GHÉP THIẾT BỊ", 10f, violet, true))
+        identity.addView(text("Dùng ID hoặc Token để liên kết Controller. Chỉ nhập một trong hai, không cần email.", 12f, muted))
+        identity.addView(credentialCard("DEVICE ID", deviceId, "ID") { copy(deviceId, "ID") })
+        identity.addView(credentialCard("SECRET TOKEN", token, "TOKEN") { copy(token, "Token") })
+        identity.addView(text("Không chia sẻ Token công khai. Người có ID hoặc Token có thể yêu cầu kết nối tới Host.", 10f, Color.rgb(235, 184, 112)))
+        root.addView(identity)
 
         val permissions = card()
-        permissions.addView(text("QUYỀN ĐIỀU KHIỂN", 11f, 0xFF9A8CFF.toInt(), true))
-        permissions.addView(actionButton("Bật quyền Trợ năng") {
+        permissions.addView(text("CÀI ĐẶT QUYỀN", 10f, violet, true))
+        permissions.addView(text("Cần bật Trợ năng để nhận chạm/vuốt và quyền quản trị để khóa màn hình từ xa.", 12f, muted))
+        permissions.addView(actionButton("MỞ CÀI ĐẶT TRỢ NĂNG", false) {
             startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
         })
-        permissions.addView(actionButton("Cho phép khóa màn hình từ xa") {
+        permissions.addView(actionButton("CHO PHÉP KHÓA MÀN HÌNH", false) {
             val dpm = getSystemService(DEVICE_POLICY_SERVICE) as DevicePolicyManager
             val component = ComponentName(this, TideusDeviceAdminReceiver::class.java)
             if (!dpm.isAdminActive(component)) {
@@ -88,11 +115,25 @@ class MainActivity : AppCompatActivity() {
                     "Cho phép Controller khóa màn hình thiết bị Host khi bạn yêu cầu."))
             } else Toast.makeText(this, "Quyền khóa màn hình đã bật", Toast.LENGTH_SHORT).show()
         })
-        permissions.addView(text("Android vẫn cần bạn xác nhận chia sẻ màn hình. Khi thoát giao diện, dịch vụ Host tiếp tục chạy với thông báo thường trực.", 12f, 0xFF9BA7BC.toInt()))
         root.addView(permissions)
-        root.addView(text("Tideus Remote Host · Android 8.1 trở lên", 11f, 0xFF657187.toInt()))
-        setContentView(ScrollView(this).apply { addView(root) })
+        root.addView(text("Host dùng dịch vụ nền có thông báo thường trực. Vuốt ứng dụng khỏi đa nhiệm không chủ động dừng Host.", 11f, muted).apply {
+            setPadding(dp(2), dp(16), dp(2), 0)
+        })
+        root.addView(text("TIDEUS REMOTE  ·  ANDROID 8.1+", 9f, Color.rgb(88, 104, 128), true).apply {
+            gravity = Gravity.CENTER
+            setPadding(0, dp(18), 0, 0)
+        })
+        scroll.addView(root)
+        setContentView(scroll)
     }
+
+    private fun switchControl() = Switch(this).apply {
+        text = "Cho phép điều khiển màn hình và âm lượng"
+        setTextColor(ink)
+        textSize = 12f
+        isChecked = prefs.getBoolean("allow_control", true)
+        setOnCheckedChangeListener { _, checked -> prefs.edit().putBoolean("allow_control", checked).apply() }
+    }.also { controlSwitch = it }
 
     override fun onResume() {
         super.onResume()
@@ -123,7 +164,7 @@ class MainActivity : AppCompatActivity() {
                     putExtra(HostStreamService.EXTRA_TOKEN, prefs.getString("device_token", ""))
                 }
                 startForegroundService(service)
-                statusText.text = "Đang khởi động Host..."
+                statusText.text = "Đang khởi động Host…"
             } else Toast.makeText(this, "Bạn chưa cấp quyền chia sẻ màn hình", Toast.LENGTH_SHORT).show()
         }
     }
@@ -142,26 +183,47 @@ class MainActivity : AppCompatActivity() {
 
     private fun card() = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
-        setPadding(dp(16), dp(14), dp(16), dp(14))
-        background = android.graphics.drawable.GradientDrawable().apply {
-            setColor(0xFF141C2B.toInt()); cornerRadius = dp(18).toFloat()
-            setStroke(dp(1), 0xFF27334A.toInt())
-        }
-        layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(14) }
+        setPadding(dp(16), dp(15), dp(16), dp(15))
+        background = rounded(panel, 20, Color.rgb(39, 52, 74))
+        layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(16) }
+    }
+
+    private fun credentialCard(title: String, value: String, short: String, copyAction: () -> Unit) = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        setPadding(dp(12), dp(11), dp(12), dp(9))
+        background = rounded(Color.rgb(10, 17, 30), 14, Color.rgb(39, 52, 74))
+        layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10) }
+        addView(text(title, 9f, muted, true))
+        addView(text(value, 13f, ink, true))
+        addView(actionButton("SAO CHÉP $short", false) { copyAction() })
     }
 
     private fun text(value: String, size: Float, color: Int, bold: Boolean = false) = TextView(this).apply {
         text = value; textSize = size; setTextColor(color)
-        if (bold) setTypeface(typeface, android.graphics.Typeface.BOLD)
-        setPadding(0, dp(5), 0, dp(7))
+        if (bold) typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+        setPadding(0, dp(4), 0, dp(5))
     }
 
-    private fun actionButton(label: String, prominent: Boolean = false, action: () -> Unit) = Button(this).apply {
-        text = label; isAllCaps = false; textSize = 13f
-        setTextColor(0xFFFFFFFF.toInt())
-        backgroundTintList = android.content.res.ColorStateList.valueOf(
-            if (prominent) 0xFF6654E8.toInt() else 0xFF26344B.toInt()
-        )
+    private fun rounded(color: Int, radius: Int, stroke: Int) = GradientDrawable().apply {
+        setColor(color); cornerRadius = dp(radius).toFloat()
+        if (stroke != 0) setStroke(dp(1), stroke)
+    }
+
+    private fun pill(value: String, color: Int) = TextView(this).apply {
+        text = value; textSize = 9f; typeface = Typeface.DEFAULT_BOLD
+        setTextColor(Color.WHITE); gravity = Gravity.CENTER
+        setPadding(dp(10), dp(7), dp(10), dp(7))
+        background = rounded(color, 40, 0)
+    }
+
+    private fun actionButton(value: String, primary: Boolean, action: () -> Unit) = TextView(this).apply {
+        text = value; textSize = 11f; typeface = Typeface.DEFAULT_BOLD
+        gravity = Gravity.CENTER; setTextColor(Color.WHITE)
+        background = if (primary) GradientDrawable(
+            GradientDrawable.Orientation.LEFT_RIGHT,
+            intArrayOf(Color.rgb(117, 95, 255), Color.rgb(91, 112, 247))
+        ).apply { cornerRadius = dp(14).toFloat() } else rounded(Color.rgb(35, 48, 68), 14, 0)
+        layoutParams = LinearLayout.LayoutParams(-1, dp(48)).apply { topMargin = dp(9) }
         setOnClickListener { action() }
     }
 
