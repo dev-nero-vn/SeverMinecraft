@@ -36,6 +36,9 @@ jobs:
         working-directory: TideusLinux
         run: python -m unittest discover -s tests -v
 
+      - name: Validate web JavaScript
+        run: node --check TideusLinux/web/app.js
+
       - name: Validate shell scripts
         run: |
           bash -n TideusLinux/run.sh
