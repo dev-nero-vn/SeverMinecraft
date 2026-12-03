@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import hmac
+import os
 from pathlib import Path
 from typing import Any
 
@@ -23,15 +25,23 @@ app = FastAPI(
 
 app.mount("/assets", StaticFiles(directory=WEB_DIR), name="assets")
 
+STATE_DIR = Path(os.environ.get("TIDEUS_STATE_DIR", Path.home() / ".local/share/tideus-linux")).expanduser()
+PAIR_TOKEN_FILE = STATE_DIR / "api-token"
+
 
 @app.middleware("http")
-async def local_only(request, call_next):
-    # This first release is deliberately loopback-only. A later phone controller
-    # must use authenticated pairing instead of exposing ADB or this API to a LAN.
+async def local_or_paired(request, call_next):
     client_host = request.client.host if request.client else ""
-    if client_host not in {"127.0.0.1", "::1", "localhost", "testclient"}:
-        from starlette.responses import JSONResponse
-        return JSONResponse({"detail": "TIDEUS LINUX host API chỉ nhận kết nối từ máy Linux cục bộ."}, status_code=403)
+    local_client = client_host in {"127.0.0.1", "::1", "localhost", "testclient"}
+    if not local_client:
+        try:
+            expected = PAIR_TOKEN_FILE.read_text(encoding="utf-8").strip()
+        except OSError:
+            expected = ""
+        supplied = request.headers.get("x-tideus-token", "")
+        if not expected or not supplied or not hmac.compare_digest(expected, supplied):
+            from starlette.responses import JSONResponse
+            return JSONResponse({"detail": "Host TIDEUS chưa ghép đôi. Nhập đúng mã ghép nối do Linux host cấp."}, status_code=403)
     return await call_next(request)
 
 
