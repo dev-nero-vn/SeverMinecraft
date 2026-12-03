@@ -146,4 +146,77 @@ function refreshMiniScreens(){
 }
 refreshMiniScreens();setInterval(refreshMiniScreens,5000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)refreshMiniScreens();});
+
+/* Input preference: touch by default, optional virtual mouse pointer. */
+(function(){
+ const modeButton=$("#ld-input-mode");
+ const workspace=$("#ld-workspace");
+ const cursor=$("#ld-mouse-cursor");
+ if(!modeButton||!workspace||!cursor)return;
+ let mode=localStorage.getItem("tideus-input-mode")==="mouse"?"mouse":"touch";
+ let pointerDown=false;
+ function applyMode(){
+  workspace.classList.toggle("mouse-mode",mode==="mouse");
+  workspace.classList.toggle("touch-mode",mode==="touch");
+  modeButton.setAttribute("aria-pressed",mode==="mouse"?"true":"false");
+  modeButton.textContent=mode==="mouse"?"➤ Chuột":"☝ Cảm ứng";
+  modeButton.title=mode==="mouse"?"Đang dùng chuột ảo. Bấm để chuyển về cảm ứng.":"Đang thao tác chạm trực tiếp. Bấm để bật chuột ảo.";
+  cursor.style.display=mode==="mouse"?"block":"none";
+  localStorage.setItem("tideus-input-mode",mode);
+ }
+ function moveCursor(e){
+  if(mode!=="mouse")return;
+  const r=workspace.getBoundingClientRect();
+  const x=Math.max(2,Math.min(r.width-22,e.clientX-r.left));
+  const y=Math.max(2,Math.min(r.height-28,e.clientY-r.top));
+  cursor.style.left=x+"px";cursor.style.top=y+"px";
+  cursor.style.transform="translate(0,0)";
+ }
+ modeButton.addEventListener("click",()=>{
+  mode=mode==="touch"?"mouse":"touch";
+  applyMode();
+  notify(mode==="mouse"?"Đã bật chuột ảo":"Đã tắt chuột ảo",mode==="mouse"?"Kéo ngón tay để di chuyển con trỏ; chạm để nhấn.":"Chạm trực tiếp vào biểu tượng và cửa sổ.");
+ });
+ workspace.addEventListener("pointerdown",e=>{pointerDown=true;moveCursor(e);},{passive:true});
+ workspace.addEventListener("pointermove",e=>{if(pointerDown||e.pointerType!=="mouse")moveCursor(e);},{passive:true});
+ ["pointerup","pointercancel","pointerleave"].forEach(name=>workspace.addEventListener(name,()=>{pointerDown=false;},{passive:true}));
+ applyMode();
+})();
+
+/* Five-second desktop preview cards. This is a locally rendered preview, not a real remote screenshot. */
+(function(){
+ let previewTick=0;
+ function fmt(){return new Date().toLocaleTimeString("vi-VN",{hour:"2-digit",minute:"2-digit"});}
+ function escape(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+ function draw(){
+  previewTick++;
+  let machines=[];
+  try{const obj=JSON.parse(localStorage.getItem(STORE)||"{}");machines=Array.isArray(obj.machines)?obj.machines:[];}catch(e){}
+  document.querySelectorAll(".machine[data-id]").forEach(card=>{
+   const id=card.dataset.id,m=machines.find(x=>x.id===id);if(!m)return;
+   let box=card.querySelector(".machine-screen-preview");
+   if(!box){
+    box=document.createElement("button");
+    box.type="button";box.className="machine-screen-preview";
+    box.setAttribute("aria-label","Mở màn hình Linux "+m.name);
+    const metrics=card.querySelector(".metrics");
+    if(metrics)metrics.after(box);else card.insertBefore(box,card.querySelector(".actions"));
+   }
+   const online=m.status==="running";
+   box.innerHTML=
+    '<div class="preview-left"><b>'+escape(m.name)+' · '+(online?"DESKTOP ĐANG CHẠY":"MÁY ĐANG TẮT")+'</b>'+
+    '<small>Linux Desktop · cập nhật '+fmt()+'</small></div>'+
+    '<div class="preview-apps"><span>▰</span><span>◉</span><span>◇</span></div>'+
+    '<span class="preview-open">'+(online?"MỞ MÀN HÌNH":"XEM DESKTOP")+'</span>'+
+    '<div class="preview-taskbar"><span>◈</span><span>▰</span><span>◉</span><span>◇</span><small>Ubuntu · '+fmt()+'</small></div>';
+   box.onclick=()=>window.openLinuxDesktop(id);
+  });
+ }
+ draw();
+ setInterval(draw,5000);
+ document.addEventListener("visibilitychange",()=>{if(!document.hidden)draw();});
+ // Web navigation and browser close never send a stop command.
+ window.addEventListener("pagehide",()=>{});
+})();
+
 })();
