@@ -139,9 +139,13 @@ class ProotRuntime(context: Context) {
                     Thread.currentThread().interrupt()
                     process.destroyForcibly()
                 }
-            }, "PenguOS-Proot-Stop").start()
+            }, "PenguOS-Proot-Stop").apply {
+                isDaemon = true
+                start()
+            }
         }
-        runningProcesses.remove(environmentId, process)
+        // Keep the process registered until the waitFor monitor observes its real exit.
+        // This prevents a second Linux instance from starting while the first is shutting down.
     }
 
     fun processFor(environmentId: String): Process? =
