@@ -60,16 +60,19 @@ else
 fi
 
 MISSING=()
-for n in $(seq 1 "$BINDER_COUNT"); do
-  if [[ ! -e "/dev/binder${n}" ]]; then
-    MISSING+=("/dev/binder${n}")
-  fi
+for n in $(seq 1 "$INSTANCE_LIMIT"); do
+  for kind in binder hwbinder vndbinder; do
+    device="/dev/$kind$n"
+    if [[ ! -e "$device" ]]; then
+      MISSING+=("$device")
+    fi
+  done
 done
 
 if (( ${#MISSING[@]} > 0 )); then
   echo
   echo "Chưa thấy đủ binder node: ${MISSING[*]}"
-  echo "Cấu hình đã được lưu. Khởi động lại Linux rồi kiểm tra lại."
+  echo "Cấu hình đã được lưu. Khởi động lại Linux rồi chạy lại script."
   NEED_REBOOT=1
 else
   echo "Binder OK: đã thấy đủ 18 node."
