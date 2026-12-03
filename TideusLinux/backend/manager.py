@@ -41,8 +41,8 @@ def image_for_version(version: str) -> str:
 def binder_triplet(slot: int) -> tuple[str, str, str]:
     if slot < 0 or slot >= MAX_BINDER_SLOTS:
         raise ManagerError("Đã vượt số khe binder được cấu hình.")
-    first = slot * 3 + 1
-    return (f"/dev/binder{first}", f"/dev/binder{first + 1}", f"/dev/binder{first + 2}")
+    index = slot + 1
+    return (f"/dev/binder{index}", f"/dev/hwbinder{index}", f"/dev/vndbinder{index}")
 
 
 def _run(args: list[str], timeout: int = 12) -> subprocess.CompletedProcess[str]:
