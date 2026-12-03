@@ -23,7 +23,7 @@ class SafeRootfsExtractor(
         val hardlinks: Int
     )
 
-    private data class DeferredLink(val path: String, val target: String, val hard: Boolean)
+    private data class DeferredLink(val path: String, val target: String, val hard: Boolean, val mode: Int)
 
     fun sha256(file: File): String {
         val digest = MessageDigest.getInstance("SHA-256")
@@ -59,6 +59,7 @@ class SafeRootfsExtractor(
         val root = destination.canonicalFile
         val seen = HashSet<String>()
         val deferred = ArrayList<DeferredLink>()
+        val deferredDirectoryModes = ArrayList<Pair<File, Int>>()
         var expanded = 0L
         var entryCount = 0
         var fileCount = 0
@@ -92,20 +93,20 @@ class SafeRootfsExtractor(
                                             "Không tạo được thư mục: " + relative
                                         }
                                         require(output.isDirectory) { "Đường dẫn thư mục bị xung đột: " + relative }
-                                        setMode(output, directoryMode(entry.mode))
+                                        deferredDirectoryModes.add(output to entry.mode)
                                         directoryCount++
                                     }
 
                                     entry.isSymbolicLink -> {
                                         require(entry.linkName.isNotBlank()) { "Symlink rỗng: " + relative }
                                         validateSymlinkTarget(entry.linkName)
-                                        deferred.add(DeferredLink(relative, entry.linkName, false))
+                                        deferred.add(DeferredLink(relative, entry.linkName, false, entry.mode))
                                     }
 
                                     entry.isLink -> {
                                         val targetName = normalizeEntryName(entry.linkName)
                                         require(targetName.isNotEmpty()) { "Hardlink không hợp lệ: " + relative }
-                                        deferred.add(DeferredLink(relative, targetName, true))
+                                        deferred.add(DeferredLink(relative, targetName, true, entry.mode))
                                     }
 
                                     entry.isFile -> {
@@ -161,9 +162,15 @@ class SafeRootfsExtractor(
                 FileInputStream(target).use { input ->
                     output.outputStream().use { out -> input.copyTo(out, 64 * 1024) }
                 }
-                setMode(output, 0b110100100)
+                setMode(output, fileMode(link.mode))
                 hardlinks++
             }
+
+            // Apply directory permissions only after extracting every child. This prevents
+            // a read-only directory entry from blocking later archive members.
+            deferredDirectoryModes
+                .sortedByDescending { it.first.absolutePath.count { ch -> ch == File.separatorChar } }
+                .forEach { (directory, mode) -> setMode(directory, directoryMode(mode)) }
 
             require(File(root, "etc/os-release").isFile) {
                 "Rootfs thiếu /etc/os-release."
@@ -245,15 +252,9 @@ class SafeRootfsExtractor(
         }
     }
 
-    private fun directoryMode(mode: Int): Int {
-        val ownerWrite = if ((mode and 0b010000000) != 0) 0b010000000 else 0
-        return 0x1ED or ownerWrite or (mode and 0x200)
-    }
+    private fun directoryMode(mode: Int): Int = mode and 0x3FF // Preserve 01777 sticky /tmp.
 
-    private fun fileMode(mode: Int): Int {
-        val executable = (mode and 0b001001001) != 0
-        return if (executable) 0b111101101 else 0b110100100
-    }
+    private fun fileMode(mode: Int): Int = mode and 0x1FF // Preserve 0777, drop setuid/setgid.
 
     private fun setMode(file: File, mode: Int) {
         Os.chmod(file.absolutePath, mode)
