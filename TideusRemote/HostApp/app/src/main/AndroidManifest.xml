@@ -4,6 +4,7 @@
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <application
         android:allowBackup="false"
+        android:icon="@drawable/ic_tideus_host"
         android:label="Tideus Remote Host"
         android:theme="@style/AppTheme"
         android:usesCleartextTraffic="false">
