@@ -5,7 +5,7 @@
         android:label="PenguOS"
         android:icon="@drawable/ic_pengu"
         android:theme="@style/PenguTheme"
-        android:usesCleartextTraffic="false"
+        android:usesCleartextTraffic="true"
         android:supportsRtl="true">
         <activity
             android:name=".MainActivity"
