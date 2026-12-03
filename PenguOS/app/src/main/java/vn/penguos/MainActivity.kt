@@ -704,7 +704,7 @@ class MainActivity : AppCompatActivity() {
     private fun safeDeleteTree(target: File) {
         if (!target.exists() && !isSymlink(target)) return
         if (isSymlink(target)) {
-            android.system.Os.unlink(target.absolutePath)
+            check(target.delete() || !isSymlink(target)) { "Không xóa được symlink." }
             return
         }
         if (target.isDirectory) target.listFiles()?.forEach { safeDeleteTree(it) }
