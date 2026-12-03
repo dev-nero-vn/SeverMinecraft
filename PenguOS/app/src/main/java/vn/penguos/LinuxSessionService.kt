@@ -69,6 +69,11 @@ class LinuxSessionService : Service() {
     override fun onBind(intent: Intent?): IBinder = binder
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent == null && runtime.runningCount() == 0) {
+            leaveForeground()
+            stopSelf(startId)
+            return START_NOT_STICKY
+        }
         when (intent?.action) {
             ACTION_STOP_ALL -> {
                 stopAllSessions()
@@ -154,6 +159,13 @@ class LinuxSessionService : Service() {
             if (runtime.processFor(environment.id) != null) {
                 runCatching { store.update(environment.id, EnvironmentState.STOPPING) }
                 runtime.stop(environment.id, force = true)
+                runCatching {
+                    store.update(
+                        environment.id,
+                        EnvironmentState.STOPPED,
+                        lastError = "Đã dừng theo yêu cầu người dùng."
+                    )
+                }
             }
         }
         activeLabels.clear()
