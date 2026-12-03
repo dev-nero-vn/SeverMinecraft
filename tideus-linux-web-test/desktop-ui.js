@@ -62,7 +62,7 @@ function openWindow(app){
  wireApp(win,app);
 }
 function appContent(app){
- if(app==="files")return '<div class="ld-toolbar"><button data-file-action="up">↶ Lên</button><button data-file-action="new">＋ Thư mục mới</button><button data-file-action="upload">↑ Tải lên</button><button data-file-action="rename">Đổi tên</button><button data-file-action="download">↓ Tải xuống</button><button data-file-action="delete">Xóa mục</button><input type="file" data-file-input hidden multiple><span data-file-path style="margin-left:auto;font-size:9px;color:#92a8be">/home/tideus</span></div><div class="ld-file-layout"><aside class="ld-file-sidebar"><button class="active" data-dir="Home">⌂ Home</button><button data-dir="Home/Desktop">▣ Desktop</button><button data-dir="Home/Downloads">↓ Downloads</button><button data-dir="Home/Documents">▰ Documents</button><button data-dir="Home/Pictures">◩ Pictures</button><button data-dir="Home/Trash">◫ Trash</button></aside><div class="ld-file-main"><div class="ld-file-grid" data-file-grid></div><p class="micro" data-file-message>Nhấp đúp vào thư mục để mở. Tệp tải lên được lưu trong bộ nhớ trình duyệt.</p></div></div>';
+ if(app==="files")return '<div class="ld-toolbar"><button data-file-action="up">↶ Lên</button><button data-file-action="open">Mở</button><button data-file-action="new">＋ Thư mục mới</button><button data-file-action="upload">↑ Tải lên</button><button data-file-action="rename">Đổi tên</button><button data-file-action="download">↓ Tải xuống</button><button data-file-action="delete">Xóa mục</button><input type="file" data-file-input hidden multiple><span data-file-path style="margin-left:auto;font-size:9px;color:#92a8be">/home/tideus</span></div><div class="ld-file-layout"><aside class="ld-file-sidebar"><button class="active" data-dir="Home">⌂ Home</button><button data-dir="Home/Desktop">▣ Desktop</button><button data-dir="Home/Downloads">↓ Downloads</button><button data-dir="Home/Documents">▰ Documents</button><button data-dir="Home/Pictures">◩ Pictures</button><button data-dir="Home/Trash">◫ Trash</button></aside><div class="ld-file-main"><div class="ld-file-grid" data-file-grid></div><p class="micro" data-file-message>Nhấp đúp vào thư mục để mở. Tệp tải lên được lưu trong bộ nhớ trình duyệt.</p></div></div>';
  if(app==="chrome"||app==="coccoc")return '<div class="ld-browser"><div class="ld-browser-toolbar"><button data-browser-back>←</button><button data-browser-forward>→</button><button data-browser-reload>↻</button><input data-browser-address value="https://www.google.com" aria-label="Địa chỉ trang web"><button data-browser-go>Đi</button><button data-browser-open>↗</button></div><div class="ld-browser-page"><div class="ld-appicon '+(app==="chrome"?"chrome":"coccoc")+'" style="margin:auto">'+(app==="chrome"?"◉":"C")+'</div><h2>'+(app==="chrome"?"Google Chrome":"Cốc Cốc")+'</h2><p>Trình duyệt trong desktop TIDEUS · giao diện thử nghiệm</p><div class="ld-browser-shortcuts"><button data-shortcut="https://www.google.com">Google</button><button data-shortcut="https://www.youtube.com">YouTube</button><button data-shortcut="https://github.com">GitHub</button></div><div class="ld-browser-note">Bản web test chưa có Chromium chạy bên trong. Nút ↗ sẽ mở địa chỉ trong tab trình duyệt thật của bạn. Khi kết nối Linux host, cửa sổ này sẽ được thay bằng luồng remote desktop.</div></div></div>';
  if(app==="waydroid")return '<div class="ld-waydroid"><p class="ld-kicker">ANDROID CONTAINER</p><h3 style="font-size:20px;margin:5px 0">Waydroid</h3><p>Android trong Linux Desktop · source 1.6.3</p><div class="ld-android-status"><span>● Linux host: chưa kết nối</span><span>Binder: chưa kiểm tra</span><span>Android image: chưa khởi tạo</span></div><div class="ld-android-apps"><button data-android-app="browser"><span class="ld-appicon chrome">◉</span>Browser</button><button data-android-app="files"><span class="ld-appicon files">▰</span>Files</button><button data-android-app="settings"><span class="ld-appicon settings">⚙</span>Settings</button><button data-android-app="install"><span class="ld-appicon android">＋</span>Cài APK</button></div><p style="margin-top:20px">Đây là màn hình mô phỏng. APK chỉ được cài thật khi Linux host đã khởi tạo Waydroid và có kết nối backend.</p></div>';
  if(app==="terminal")return '<div class="ld-terminal"><div class="ld-terminal-output" data-terminal-output>TIDEUS Linux Terminal [preview]\\nKhông phải shell Linux thật trong giai đoạn web test.\\nGõ help để xem các lệnh mô phỏng.\\n</div><form class="ld-terminal-line" data-terminal-form><b>tideus@ubuntu:~$</b><input data-terminal-input autocomplete="off" spellcheck="false" aria-label="Terminal command"></form></div>';
@@ -70,18 +70,22 @@ function appContent(app){
  return '<div class="ld-panel"><h3>Application</h3><p>Preview only.</p></div>';
 }
 function makeDraggable(win){
- const bar=win.querySelector(".ld-titlebar");let drag=null;
- bar.addEventListener("pointerdown",e=>{
-   if(e.target.closest("button")||win.classList.contains("maximized"))return;
-   const r=win.getBoundingClientRect();drag={x:e.clientX-r.left,y:e.clientY-r.top};bar.setPointerCapture(e.pointerId);
- });
- bar.addEventListener("pointermove",e=>{
-   if(!drag)return;const x=Math.max(0,Math.min(window.innerWidth-win.offsetWidth,e.clientX-drag.x));const y=Math.max(50,Math.min(window.innerHeight-win.offsetHeight-65,e.clientY-drag.y));
-   win.style.left=x+"px";win.style.top=y+"px";win.style.transform="none";
- });
- bar.addEventListener("pointerup",()=>drag=null);
-}
-async function wireApp(win,app){
+  const bar=win.querySelector(".ld-titlebar"),stage=$("#ld-window-stage");let drag=null;
+  bar.addEventListener("pointerdown",e=>{
+    if(e.target.closest("button")||win.classList.contains("maximized"))return;
+    const r=win.getBoundingClientRect();drag={x:e.clientX-r.left,y:e.clientY-r.top};bar.setPointerCapture(e.pointerId);
+  });
+  bar.addEventListener("pointermove",e=>{
+    if(!drag)return;
+    const sr=stage.getBoundingClientRect();
+    const x=Math.max(8,Math.min(stage.clientWidth-win.offsetWidth-8,e.clientX-sr.left-drag.x));
+    const y=Math.max(8,Math.min(stage.clientHeight-win.offsetHeight-8,e.clientY-sr.top-drag.y));
+    win.style.left=x+"px";win.style.top=y+"px";win.style.transform="none";
+  });
+  bar.addEventListener("pointerup",()=>drag=null);
+  bar.addEventListener("pointercancel",()=>drag=null);
+ }
+ async function wireApp(win,app){
    if(app==="files"){
    const key="tideus-fs-structure-v3",dbName="tideus-files-db";
    const seed={"Home":[
@@ -144,6 +148,7 @@ async function wireApp(win,app){
    win.querySelectorAll("[data-file-action]").forEach(b=>b.addEventListener("click",async()=>{
     const act=b.dataset.fileAction;
     if(act==="up"){if(current!=="Home"){current=parent(current);draw();msg.textContent="Đã quay lại thư mục cha.";}return;}
+    if(act==="open"){const item=itemSelected();if(!item){notify("Chưa chọn mục","Chọn thư mục hoặc tệp trước.");return;}openItem(item);return;}
     if(act==="new"){
      const name=prompt("Tên thư mục mới:","New Folder");if(!name||!name.trim())return;const clean=name.trim();
      if(/[\\/]/.test(clean)){notify("Tên không hợp lệ","Tên thư mục không được chứa dấu / hoặc \\ .");return;}
