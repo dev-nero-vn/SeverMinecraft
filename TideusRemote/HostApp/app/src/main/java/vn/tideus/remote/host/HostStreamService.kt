@@ -18,6 +18,7 @@ class HostStreamService : Service() {
 
     override fun onCreate() {
         super.onCreate()
+        running = true
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -75,6 +76,7 @@ class HostStreamService : Service() {
             } catch (error: Throwable) {
                 try { newRtc?.stop() } catch (_: Throwable) {}
                 val reason = error.message ?: error.javaClass.simpleName
+                releaseWakeLock()
                 sendStatus("Host không khởi động được: $reason")
                 mainHandler.post {
                     stopForeground(true)
@@ -91,14 +93,22 @@ class HostStreamService : Service() {
             val pm = getSystemService(POWER_SERVICE) as PowerManager
             wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "TideusRemote:HostCpu").apply {
                 setReferenceCounted(false)
-                acquire(6 * 60 * 60 * 1000L)
+                // Keep CPU/network callbacks alive while the user explicitly keeps Host enabled.
+                // Battery usage is higher; the notification provides a visible Stop action.
+                acquire()
             }
         } catch (error: Throwable) {
             sendStatus("Không bật được WakeLock: ${error.message ?: error.javaClass.simpleName}")
         }
     }
 
+    private fun releaseWakeLock() {
+        try { if (wakeLock?.isHeld == true) wakeLock?.release() } catch (_: Throwable) {}
+        wakeLock = null
+    }
+
     private fun failStart(startId: Int, message: String) {
+        releaseWakeLock()
         sendStatus(message)
         mainHandler.post {
             stopForeground(true)
@@ -141,6 +151,7 @@ class HostStreamService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onDestroy() {
+        running = false
         stopping = true
         val active = rtc
         rtc = null
@@ -150,8 +161,7 @@ class HostStreamService : Service() {
             try { active?.stop() } catch (_: Throwable) {}
         }
         worker.shutdown()
-        try { if (wakeLock?.isHeld == true) wakeLock?.release() } catch (_: Throwable) {}
-        wakeLock = null
+        releaseWakeLock()
         super.onDestroy()
     }
 
@@ -170,5 +180,16 @@ class HostStreamService : Service() {
         const val EXTRA_DEVICE_ID = "device_id"
         const val EXTRA_TOKEN = "token"
         private const val NOTIFICATION_ID = 205
+        @Volatile var running: Boolean = false
+            private set
+
+        fun isServiceRunning(context: android.content.Context): Boolean {
+            if (running) return true
+            val manager = context.getSystemService(ACTIVITY_SERVICE) as android.app.ActivityManager
+            @Suppress("DEPRECATION")
+            return manager.getRunningServices(Int.MAX_VALUE).any {
+                it.service.className == HostStreamService::class.java.name
+            }
+        }
     }
 }

@@ -19,6 +19,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var statusText: TextView
     private lateinit var statusDot: TextView
     private lateinit var controlSwitch: Switch
+    private lateinit var startHostButton: TextView
     private val prefs by lazy { getSharedPreferences("host", MODE_PRIVATE) }
     private val projectionRequest = 7001
     private val canvas = Color.rgb(8, 13, 24)
@@ -93,7 +94,8 @@ class MainActivity : AppCompatActivity() {
         statusCard.addView(statusRow)
         statusCard.addView(text("Máy chủ báo hiệu: ${BuildConfig.SIGNALING_URL}", 10f, muted))
         statusCard.addView(switchControl())
-        statusCard.addView(actionButton("BẬT HOST VÀ CHIA SẺ MÀN HÌNH", true) { requestCapture() })
+        startHostButton = actionButton("BẬT HOST VÀ CHIA SẺ MÀN HÌNH", true) { requestCapture() }
+        statusCard.addView(startHostButton)
         statusCard.addView(actionButton("DỪNG HOST", false) {
             stopService(Intent(this, HostStreamService::class.java))
             updateStatus("Đã dừng Host")
@@ -114,11 +116,22 @@ class MainActivity : AppCompatActivity() {
         permissions.addView(actionButton("MỞ CÀI ĐẶT TRỢ NĂNG", false) {
             startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
         })
-        permissions.addView(actionButton("MỞ CÀI ĐẶT PIN", false) {
+        permissions.addView(actionButton("CHO PHÉP CHẠY NỀN LIÊN TỤC", false) {
             try {
-                startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+                if (android.os.Build.VERSION.SDK_INT >= 23) {
+                    val request = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
+                        data = android.net.Uri.parse("package:$packageName")
+                    }
+                    startActivity(request)
+                } else {
+                    startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+                }
             } catch (_: Exception) {
-                Toast.makeText(this, "Hãy mở Cài đặt ứng dụng và cho phép chạy nền.", Toast.LENGTH_LONG).show()
+                try {
+                    startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+                } catch (_: Exception) {
+                    Toast.makeText(this, "Mở Cài đặt pin và cho phép Tideus Remote chạy nền.", Toast.LENGTH_LONG).show()
+                }
             }
         })
         permissions.addView(actionButton("CHO PHÉP KHÓA MÀN HÌNH", false) {
@@ -154,6 +167,7 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         registerReceiver(statusReceiver, IntentFilter(HostStreamService.ACTION_STATUS))
+        refreshHostRunningState()
     }
 
     override fun onPause() {
@@ -161,8 +175,18 @@ class MainActivity : AppCompatActivity() {
         super.onPause()
     }
 
+    private fun refreshHostRunningState() {
+        if (!::startHostButton.isInitialized) return
+        val running = HostStreamService.isServiceRunning(this)
+        startHostButton.isEnabled = !running
+        startHostButton.alpha = if (running) 0.55f else 1f
+        startHostButton.text = if (running) "HOST ĐANG CHẠY · KHÔNG CẦN BẬT LẠI"
+            else "BẬT HOST VÀ CHIA SẺ MÀN HÌNH"
+    }
+
     private fun updateStatus(message: String) {
         if (::statusText.isInitialized) statusText.text = message
+        if (::startHostButton.isInitialized) refreshHostRunningState()
         if (::statusDot.isInitialized) {
             val color = when {
                 message.contains("lỗi", true) || message.contains("đã dừng", true) -> Color.rgb(244, 104, 120)
@@ -176,6 +200,12 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun requestCapture() {
+        if (HostStreamService.isServiceRunning(this)) {
+            updateStatus("Host đang chạy nền · Không cần bật lại")
+            refreshHostRunningState()
+            Toast.makeText(this, "Host đã bật rồi. Không cần chia sẻ màn hình lần nữa.", Toast.LENGTH_SHORT).show()
+            return
+        }
         prefs.edit().putBoolean("allow_control", controlSwitch.isChecked).apply()
         val manager = getSystemService(MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
         startActivityForResult(manager.createScreenCaptureIntent(), projectionRequest)
