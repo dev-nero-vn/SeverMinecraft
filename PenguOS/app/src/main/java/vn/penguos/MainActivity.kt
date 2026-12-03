@@ -3,6 +3,9 @@ package vn.penguos
 import android.app.Activity
 import android.app.ActivityManager
 import android.content.Intent
+import android.content.ComponentName
+import android.content.ServiceConnection
+import android.os.IBinder
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -17,6 +20,7 @@ import android.view.View
 import android.widget.*
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 import vn.penguos.runtime.EnvironmentState
 import vn.penguos.runtime.LinuxEnvironment
 import vn.penguos.runtime.LinuxEnvironmentStore
@@ -48,6 +52,27 @@ class MainActivity : AppCompatActivity() {
     private var activeId: String? = null
     private var activeProcess: Process? = null
     private var terminalText: TextView? = null
+    private var sessionService: LinuxSessionService? = null
+    private var serviceBound = false
+    private var pendingStartId: String? = null
+
+    private val sessionConnection = object : ServiceConnection {
+        override fun onServiceConnected(name: ComponentName?, binder: IBinder?) {
+            val local = binder as? LinuxSessionService.LocalBinder ?: return
+            sessionService = local.service()
+            val pending = pendingStartId
+            if (pending != null) {
+                pendingStartId = null
+                store.find(pending)?.let { startEnvironmentWithSupervisor(it) }
+            }
+            render()
+        }
+
+        override fun onServiceDisconnected(name: ComponentName?) {
+            sessionService = null
+            if (tab == 0) render()
+        }
+    }
     private val shareDir: File by lazy {
         File(getExternalFilesDir(null) ?: filesDir, "PenguOS-Share").apply { mkdirs() }
     }
@@ -64,24 +89,19 @@ class MainActivity : AppCompatActivity() {
         window.navigationBarColor = bg
         store = LinuxEnvironmentStore(this)
         runtime = ProotRuntime(this)
-        store.markRecoveredAfterProcessDeath()
-        runtime.onProcessExit = { id, code ->
-            runCatching {
-                store.update(
-                    id,
-                    EnvironmentState.STOPPED,
-                    lastExitCode = code,
-                    lastError = if (code == 0) null else "Linux shell thoát với mã " + code
-                )
-            }
-            runOnUiThread {
-                if (activeId == id) appendTerminal("\n[PenguOS] Linux shell đã kết thúc (exit " + code + ").")
-                if (tab == 0) render()
-            }
-        }
+        bindSessionSupervisor()
         root = buildShell()
         setContentView(root)
         render()
+    }
+
+    private fun bindSessionSupervisor() {
+        if (serviceBound) return
+        serviceBound = bindService(
+            Intent(this, LinuxSessionService::class.java),
+            sessionConnection,
+            BIND_AUTO_CREATE
+        )
     }
 
     private fun buildShell(): LinearLayout {
@@ -220,7 +240,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun environmentCard(env: LinuxEnvironment): View {
         val problem = runtime.validateRootfs(env)
-        val running = runtime.processFor(env.id) != null
+        val running = sessionService?.processFor(env.id) != null
         val ready = problem == null
         val state = when {
             running -> "Đang chạy"
@@ -406,20 +426,33 @@ class MainActivity : AppCompatActivity() {
             infoDialog("PRoot chưa sẵn sàng", engine.reason)
             return
         }
-        val existing = runtime.processFor(env.id)
-        if (existing != null) {
-            showTerminal(env, existing)
-            return
-        }
+
+        pendingStartId = env.id
         try {
-            store.update(env.id, EnvironmentState.STARTING, lastStartedAt = System.currentTimeMillis())
-            val process = runtime.startCommand(env, listOf("/bin/bash", "--login"))
+            ContextCompat.startForegroundService(
+                this,
+                Intent(this, LinuxSessionService::class.java)
+                    .setAction(LinuxSessionService.ACTION_ENSURE_FOREGROUND)
+            )
+            bindSessionSupervisor()
+            sessionService?.let {
+                pendingStartId = null
+                startEnvironmentWithSupervisor(env)
+            }
+        } catch (e: Exception) {
+            pendingStartId = null
+            infoDialog("Không khởi tạo được dịch vụ Linux", e.message ?: "Android đã từ chối foreground service.")
+        }
+    }
+
+    private fun startEnvironmentWithSupervisor(env: LinuxEnvironment) {
+        val supervisor = sessionService ?: return
+        try {
+            val process = supervisor.processFor(env.id) ?: supervisor.startEnvironment(env.id)
             activeId = env.id
             activeProcess = process
-            store.update(env.id, EnvironmentState.RUNNING, lastStartedAt = System.currentTimeMillis(), lastError = null)
             showTerminal(env, process)
         } catch (e: Exception) {
-            store.update(env.id, EnvironmentState.FAILED, lastError = e.message)
             infoDialog("Không chạy được Linux", e.message ?: "Lỗi PRoot.")
             render()
         }
@@ -504,6 +537,13 @@ class MainActivity : AppCompatActivity() {
                 }
             } catch (e: Exception) {
                 runOnUiThread { output.append("\n" + (e.message ?: "Terminal stream closed")) }
+            } finally {
+                runOnUiThread {
+                    if (activeId == env.id && !process.isAlive) {
+                        output.append("\n[PenguOS] Tiến trình Linux đã kết thúc.")
+                        if (tab == 0) render()
+                    }
+                }
             }
         }
     }
@@ -520,8 +560,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun stopEnvironment(env: LinuxEnvironment) {
-        runCatching { store.update(env.id, EnvironmentState.STOPPING) }
-        runtime.stop(env.id)
+        sessionService?.stopEnvironment(env.id)
         toast("Đã gửi yêu cầu dừng " + env.name)
         render()
     }
@@ -821,7 +860,11 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
-        // Do not silently stop a user-started Linux process when leaving the screen.
+        if (serviceBound) {
+            runCatching { unbindService(sessionConnection) }
+            serviceBound = false
+        }
+        // The started foreground supervisor owns Linux processes after the Activity is closed.
         super.onDestroy()
     }
 }
