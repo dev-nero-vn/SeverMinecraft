@@ -7,7 +7,7 @@ import org.junit.Test
 class EnvironmentNameTest {
     @Test
     fun acceptsSafeEnvironmentNames() {
-        assertTrue("Debian-Dev".matches(Regex("[A-Za-z][A-Za-z0-9 _-]{1,27}")))
+        assertTrue("Debian-Dev".matches(Regex("[A-Za-z][A-Za-z0-9 ._-]{1,27}")))
         assertTrue("Ubuntu 24.04".matches(Regex("[A-Za-z][A-Za-z0-9 _-]{1,27}")))
     }
 
