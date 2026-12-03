@@ -1,3 +1,8 @@
+const pairFromFragment = new URLSearchParams(location.hash.replace(/^#/, "")).get("pair");
+if (pairFromFragment) {
+  sessionStorage.setItem("tideusPairToken", pairFromFragment);
+  history.replaceState(null, "", location.pathname + location.search);
+}
 const $ = (id) => document.getElementById(id);
 const elements = {
   hostState: $("hostState"), hostWarning: $("hostWarning"), grid: $("instanceGrid"),
@@ -11,7 +16,13 @@ let toastTimer = null;
 async function api(path, options = {}) {
   const response = await fetch(path, {
     ...options,
-    headers: { "Content-Type": "application/json", ...(options.headers || {}) }
+    headers: {
+      "Content-Type": "application/json",
+      ...(sessionStorage.getItem("tideusPairToken")
+        ? { "X-Tideus-Token": sessionStorage.getItem("tideusPairToken") }
+        : {}),
+      ...(options.headers || {})
+    }
   });
   const text = await response.text();
   let data = {};
