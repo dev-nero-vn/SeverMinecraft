@@ -167,7 +167,11 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         registerReceiver(statusReceiver, IntentFilter(HostStreamService.ACTION_STATUS))
-        refreshHostRunningState()
+        if (HostStreamService.isServiceRunning(this)) {
+            updateStatus("Host đang chạy nền · Không cần bật lại")
+        } else {
+            refreshHostRunningState()
+        }
     }
 
     override fun onPause() {

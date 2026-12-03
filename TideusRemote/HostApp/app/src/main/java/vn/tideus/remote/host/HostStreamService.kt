@@ -185,7 +185,7 @@ class HostStreamService : Service() {
 
         fun isServiceRunning(context: android.content.Context): Boolean {
             if (running) return true
-            val manager = context.getSystemService(ACTIVITY_SERVICE) as android.app.ActivityManager
+            val manager = context.getSystemService(android.content.Context.ACTIVITY_SERVICE) as android.app.ActivityManager
             @Suppress("DEPRECATION")
             return manager.getRunningServices(Int.MAX_VALUE).any {
                 it.service.className == HostStreamService::class.java.name
