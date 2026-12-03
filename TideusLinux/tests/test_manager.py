@@ -28,10 +28,11 @@ class ManagerValidationTests(unittest.TestCase):
             image_for_version("99")
 
     def test_each_instance_gets_three_distinct_binder_nodes(self):
-        self.assertEqual(binder_triplet(0), ("/dev/binder1", "/dev/binder2", "/dev/binder3"))
-        self.assertEqual(binder_triplet(1), ("/dev/binder4", "/dev/binder5", "/dev/binder6"))
+        self.assertEqual(binder_triplet(0), ("/dev/binder1", "/dev/hwbinder1", "/dev/vndbinder1"))
+        self.assertEqual(binder_triplet(1), ("/dev/binder2", "/dev/hwbinder2", "/dev/vndbinder2"))
         all_devices = {device for slot in range(MAX_BINDER_SLOTS) for device in binder_triplet(slot)}
         self.assertEqual(len(all_devices), 18)
+        self.assertEqual(len([d for d in all_devices if "binder" in d]), 18)
 
     def test_rejects_binder_slot_out_of_range(self):
         with self.assertRaises(ManagerError):
