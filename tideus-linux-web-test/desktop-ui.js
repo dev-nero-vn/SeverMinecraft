@@ -41,7 +41,7 @@ function appMeta(app){
   files:{title:"Files · Home",icon:"▰"},
   chrome:{title:"Google Chrome",icon:"◉"},
   coccoc:{title:"Cốc Cốc",icon:"C"},
-  waydroid:{title:"Android / Waydroid",icon:"◇"},
+  waydroid:{title:"Android Manager",icon:"◇"},
   terminal:{title:"Terminal",icon:">_"},
   settings:{title:"Settings",icon:"⚙"}
  })[app]||{title:"Application",icon:"T"};
@@ -64,7 +64,7 @@ function openWindow(app){
 function appContent(app){
  if(app==="files")return '<div class="ld-toolbar"><button data-file-action="up">↶ Lên</button><button data-file-action="open">Mở</button><button data-file-action="new">＋ Thư mục mới</button><button data-file-action="upload">↑ Tải lên</button><button data-file-action="rename">Đổi tên</button><button data-file-action="download">↓ Tải xuống</button><button data-file-action="delete">Xóa mục</button><input type="file" data-file-input hidden multiple><span data-file-path style="margin-left:auto;font-size:9px;color:#92a8be">/home/tideus</span></div><div class="ld-file-layout"><aside class="ld-file-sidebar"><button class="active" data-dir="Home">⌂ Home</button><button data-dir="Home/Desktop">▣ Desktop</button><button data-dir="Home/Downloads">↓ Downloads</button><button data-dir="Home/Documents">▰ Documents</button><button data-dir="Home/Pictures">◩ Pictures</button><button data-dir="Home/Trash">◫ Trash</button></aside><div class="ld-file-main"><div class="ld-file-grid" data-file-grid></div><p class="micro" data-file-message>Nhấp đúp vào thư mục để mở. Tệp tải lên được lưu trong bộ nhớ trình duyệt.</p></div></div>';
  if(app==="chrome"||app==="coccoc")return '<div class="ld-browser"><div class="ld-browser-toolbar"><button data-browser-back>←</button><button data-browser-forward>→</button><button data-browser-reload>↻</button><input data-browser-address value="https://www.google.com" aria-label="Địa chỉ trang web"><button data-browser-go>Đi</button><button data-browser-open>↗</button></div><div class="ld-browser-page"><div class="ld-appicon '+(app==="chrome"?"chrome":"coccoc")+'" style="margin:auto">'+(app==="chrome"?"◉":"C")+'</div><h2>'+(app==="chrome"?"Google Chrome":"Cốc Cốc")+'</h2><p>Trình duyệt trong desktop TIDEUS · giao diện thử nghiệm</p><div class="ld-browser-shortcuts"><button data-shortcut="https://www.google.com">Google</button><button data-shortcut="https://www.youtube.com">YouTube</button><button data-shortcut="https://github.com">GitHub</button></div><div class="ld-browser-note">Bản web test chưa có Chromium chạy bên trong. Nút ↗ sẽ mở địa chỉ trong tab trình duyệt thật của bạn. Khi kết nối Linux host, cửa sổ này sẽ được thay bằng luồng remote desktop.</div></div></div>';
- if(app==="waydroid")return '<div class="ld-waydroid"><p class="ld-kicker">ANDROID CONTAINER</p><h3 style="font-size:20px;margin:5px 0">Waydroid</h3><p>Android trong Linux Desktop · source 1.6.3</p><div class="ld-android-status"><span>● Linux host: chưa kết nối</span><span>Binder: chưa kiểm tra</span><span>Android image: chưa khởi tạo</span></div><div class="ld-android-apps"><button data-android-app="browser"><span class="ld-appicon chrome">◉</span>Browser</button><button data-android-app="files"><span class="ld-appicon files">▰</span>Files</button><button data-android-app="settings"><span class="ld-appicon settings">⚙</span>Settings</button><button data-android-app="install"><span class="ld-appicon android">＋</span>Cài APK</button></div><p style="margin-top:20px">Đây là màn hình mô phỏng. APK chỉ được cài thật khi Linux host đã khởi tạo Waydroid và có kết nối backend.</p></div>';
+ if(app==="waydroid")return '<div class="am-shell"><div class="am-heading"><div><div class="am-eyebrow">TIDEUS VIRTUAL DEVICE CENTER</div><h2>Android Manager</h2><p>Quản lý nhiều Android instance độc lập trên cùng một Linux host</p></div><div class="am-host-pill"><i></i><span data-am-host>Linux Host: chưa kết nối</span></div></div><div class="am-toolbar"><label class="am-search">⌕ <input data-am-search placeholder="Tìm thiết bị hoặc cấu hình..." autocomplete="off"></label><button class="am-primary" type="button" data-am-new>＋ Tạo máy Android</button></div><div class="am-overview"><div><small>TỔNG CẤU HÌNH</small><b data-am-count>0 cấu hình</b></div><div><small>ANDROID ĐANG CHẠY</small><b>Chưa xác định</b></div><div><small>LINUX HOST</small><b>Chưa kết nối</b></div></div><div class="am-host-warning"><b>Host Android chưa sẵn sàng</b><p>Giao diện quản lý đã có. Chưa có Linux host agent để tạo LXC, cấp Binder, lưu dữ liệu riêng và truyền màn hình. Không có máy nào được báo chạy giả.</p></div><div class="am-section-title"><b>Thiết bị Android</b><span>Cấu hình đã lưu trên trình duyệt</span></div><div class="am-device-grid" data-am-list></div><div class="am-empty" data-am-empty><div class="am-empty-icon">▣</div><b>Chưa có cấu hình Android</b><p>Tạo cấu hình riêng cho từng thiết bị. Khi Linux host được kết nối, mới có thể khởi tạo máy Android thật.</p><button type="button" data-am-empty-new>＋ Tạo cấu hình đầu tiên</button></div><div class="am-dialog" data-am-dialog hidden><div class="am-dialog-backdrop" data-am-close></div><form class="am-dialog-card" data-am-form><div class="am-dialog-head"><div><div class="am-eyebrow">ANDROID INSTANCE</div><h3 data-am-dialog-title>Tạo cấu hình Android</h3></div><button type="button" data-am-close aria-label="Đóng">×</button></div><label>Tên thiết bị<input name="name" maxlength="32" required placeholder="Android 01"></label><div class="am-form-grid"><label>Phiên bản Android<select name="android"><option>Android 13</option><option>Android 16</option></select></label><label>Image<select name="image"><option value="VANILLA">VANILLA</option><option value="GAPPS">GAPPS</option></select></label><label>CPU dự kiến<select name="cpu"><option value="1">1 vCPU</option><option value="2">2 vCPU</option><option value="4">4 vCPU</option></select></label><label>RAM dự kiến<select name="ram"><option value="2">2 GB</option><option value="4">4 GB</option><option value="6">6 GB</option><option value="8">8 GB</option></select></label><label>Dữ liệu dự kiến<select name="disk"><option value="16">16 GB</option><option value="32">32 GB</option><option value="64">64 GB</option><option value="128">128 GB</option></select></label></div><p class="am-form-note">Đây mới là cấu hình dự kiến, chưa cấp CPU/RAM/disk thật. Tài nguyên chỉ được cấp khi host xác nhận khởi tạo thành công.</p><div class="am-dialog-actions"><button type="button" data-am-close>Hủy</button><button class="am-primary" type="submit">Lưu cấu hình</button></div></form></div></div>';
  if(app==="terminal")return '<div class="ld-terminal"><div class="ld-terminal-output" data-terminal-output>TIDEUS Linux Terminal [preview]\\nKhông phải shell Linux thật trong giai đoạn web test.\\nGõ help để xem các lệnh mô phỏng.\\n</div><form class="ld-terminal-line" data-terminal-form><b>tideus@ubuntu:~$</b><input data-terminal-input autocomplete="off" spellcheck="false" aria-label="Terminal command"></form></div>';
  if(app==="settings")return '<div class="ld-panel"><p class="ld-kicker">SYSTEM PREFERENCES</p><h3>Settings</h3><p>Cấu hình desktop dự kiến khi Linux host kết nối.</p><div class="ld-settings-list"><label class="ld-setting"><span>Hiệu năng mặc định</span><select><option>Cân bằng · 4 vCPU / 8GB</option><option>Hiệu năng cao · 8 vCPU / 16GB</option></select></label><label class="ld-setting"><span>Độ phân giải</span><select><option>1600 × 900</option><option>1920 × 1080</option><option>1280 × 720</option></select></label><label class="ld-setting"><span>Giao diện</span><b>Dark · TIDEUS</b></label><label class="ld-setting"><span>Linux host</span><b>Chưa kết nối</b></label><label class="ld-setting"><span>Waydroid</span><b>Đang chờ host</b></label></div></div>';
  return '<div class="ld-panel"><h3>Application</h3><p>Preview only.</p></div>';
@@ -215,11 +215,67 @@ if(app==="chrome"||app==="coccoc"){
   });
  }
  if(app==="waydroid"){
-   win.querySelectorAll("[data-android-app]").forEach(b=>b.onclick=()=>{
-    if(b.dataset.androidApp==="install"){const picker=document.createElement("input");picker.type="file";picker.accept=".apk";picker.onchange=()=>{if(picker.files[0])notify("Đã chọn APK",picker.files[0].name+" — chưa cài vì chưa có Waydroid host.");};picker.click();}
-    else notify("Waydroid preview","Android app sẽ mở khi Waydroid khởi tạo thành công trên Linux host.");
+   const KEY="tideus-android-device-configs-v1";
+   const list=win.querySelector("[data-am-list]"),search=win.querySelector("[data-am-search]");
+   const count=win.querySelector("[data-am-count]"),empty=win.querySelector("[data-am-empty]");
+   const modal=win.querySelector("[data-am-dialog]"),form=win.querySelector("[data-am-form]");
+   const hostLabel=win.querySelector("[data-am-host]");
+   let editing=null,configs=[];
+   try{const saved=JSON.parse(localStorage.getItem(KEY)||"[]");configs=Array.isArray(saved)?saved:[];}catch(e){configs=[];}
+   const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(configs));return true;}catch(e){notify("Không thể lưu","Bộ nhớ trình duyệt không đủ chỗ lưu cấu hình.");return false;}};
+   const render=()=>{
+    const q=(search.value||"").trim().toLowerCase();
+    const visible=configs.filter(x=>!q||(x.name+" "+x.android+" "+x.image).toLowerCase().includes(q));
+    count.textContent=configs.length+" cấu hình";
+    hostLabel.textContent="Linux Host: chưa kết nối";
+    empty.hidden=visible.length!==0;
+    list.innerHTML=visible.map(x=>'<article class="am-device-card" data-am-card="'+escapeHtml(x.id)+'"><div class="am-card-head"><div class="am-device-icon">▣</div><div class="am-device-title"><b>'+escapeHtml(x.name)+'</b><small>'+escapeHtml(x.android)+' · '+escapeHtml(x.image)+'</small></div><span class="am-state am-state-pending">CHỜ HOST</span></div><div class="am-device-spec"><span><b>'+escapeHtml(x.cpu)+'</b><small>vCPU</small></span><span><b>'+escapeHtml(x.ram)+' GB</b><small>RAM</small></span><span><b>'+escapeHtml(x.disk)+' GB</b><small>Disk</small></span></div><div class="am-device-notice">Đã lưu cấu hình · Android container chưa được tạo vì Linux host chưa kết nối.</div><div class="am-card-actions"><button type="button" data-am-action="start" data-id="'+escapeHtml(x.id)+'">▶ Khởi tạo thật</button><button type="button" data-am-action="edit" data-id="'+escapeHtml(x.id)+'">⚙ Cấu hình</button><button type="button" data-am-action="duplicate" data-id="'+escapeHtml(x.id)+'">⧉ Nhân bản</button><button type="button" class="am-danger" data-am-action="remove" data-id="'+escapeHtml(x.id)+'">Xóa</button></div></article>').join("");
+   };
+   const showModal=item=>{
+    editing=item?item.id:null;
+    form.elements.name.value=item?item.name:"Android "+String(configs.length+1).padStart(2,"0");
+    form.elements.android.value=item?item.android:"Android 13";
+    form.elements.image.value=item?item.image:"VANILLA";
+    form.elements.cpu.value=item?item.cpu:"2";
+    form.elements.ram.value=item?item.ram:"4";
+    form.elements.disk.value=item?item.disk:"32";
+    win.querySelector("[data-am-dialog-title]").textContent=item?"Cấu hình thiết bị":"Tạo cấu hình Android";
+    modal.hidden=false;
+   };
+   const hideModal=()=>{modal.hidden=true;editing=null;};
+   win.querySelector("[data-am-new]").addEventListener("click",()=>showModal(null));
+   win.querySelector("[data-am-empty-new]").addEventListener("click",()=>showModal(null));
+   win.querySelectorAll("[data-am-close]").forEach(b=>b.addEventListener("click",hideModal));
+   form.addEventListener("submit",e=>{
+    e.preventDefault();
+    const name=form.elements.name.value.trim();
+    if(!name){notify("Thiếu tên máy","Nhập tên cho cấu hình Android.");return;}
+    const duplicate=configs.some(x=>x.name.toLowerCase()===name.toLowerCase()&&x.id!==editing);
+    if(duplicate){notify("Tên đã tồn tại","Mỗi cấu hình cần một tên riêng.");return;}
+    const data={id:editing||("cfg-"+Date.now()+"-"+Math.random().toString(36).slice(2,7)),name,android:form.elements.android.value,image:form.elements.image.value,cpu:form.elements.cpu.value,ram:form.elements.ram.value,disk:form.elements.disk.value,createdAt:editing?(configs.find(x=>x.id===editing)?.createdAt||Date.now()):Date.now(),state:"configuration-only"};
+    if(editing)configs=configs.map(x=>x.id===editing?data:x);else configs.push(data);
+    if(save()){render();hideModal();notify(editing?"Đã cập nhật cấu hình":"Đã lưu cấu hình","Chưa tạo container Android. Cần kết nối Linux host trước.");}
    });
- }
+   search.addEventListener("input",render);
+   list.addEventListener("click",e=>{
+    const b=e.target.closest("[data-am-action]");if(!b)return;
+    const item=configs.find(x=>x.id===b.dataset.id);if(!item)return;
+    const act=b.dataset.amAction;
+    if(act==="edit"){showModal(item);return;}
+    if(act==="start"){notify("Linux host chưa kết nối","Chưa thể tạo hoặc khởi động Android container thật.");return;}
+    if(act==="duplicate"){
+     let n=2,newName=item.name+" (bản sao)";
+     while(configs.some(x=>x.name.toLowerCase()===newName.toLowerCase()))newName=item.name+" (bản sao "+n+++")";
+     configs.push({...item,id:"cfg-"+Date.now()+"-"+Math.random().toString(36).slice(2,7),name:newName,createdAt:Date.now()});
+     if(save()){render();notify("Đã nhân bản cấu hình","Bản sao vẫn chờ Linux host để tạo Android thật.");}return;
+    }
+    if(act==="remove"){
+     if(!confirm("Xóa cấu hình "+item.name+"?"))return;
+     configs=configs.filter(x=>x.id!==item.id);save();render();notify("Đã xóa cấu hình","Không có Android container thật nào bị tác động.");return;
+    }
+   });
+   render();
+  }
 }
 document.addEventListener("click",e=>{
  const b=e.target.closest("[data-ld-app]");if(b){openWindow(b.dataset.ldApp);return;}
