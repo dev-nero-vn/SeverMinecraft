@@ -147,6 +147,8 @@ class ProotRuntime(context: Context) {
     fun processFor(environmentId: String): Process? =
         runningProcesses[environmentId]?.takeIf { it.isAlive }
 
+    fun runningCount(): Int = runningProcesses.values.count { it.isAlive }
+
     fun sharedFolder(): File = sharedDirectory
 
     @Volatile
