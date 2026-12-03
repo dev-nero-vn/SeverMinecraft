@@ -22,8 +22,13 @@ class ProotRuntime(context: Context) {
     fun inspectEngine(): EngineStatus {
         val executable = File(nativeDirectory, "libproot.so")
         val loader = File(nativeDirectory, "libproot-loader.so")
-        val requiredLibraries = listOf("libtalloc.so", "libandroid-shmem.so")
-        val missing = requiredLibraries.filterNot { File(nativeDirectory, it).isFile }
+        val nativeFiles = nativeDirectory.listFiles()?.map { it.name }.orEmpty()
+        val hasTalloc = nativeFiles.any { it.startsWith("libtalloc.so") }
+        val hasAndroidShmem = nativeFiles.any { it.startsWith("libandroid-shmem.so") }
+        val missing = buildList {
+            if (!hasTalloc) add("libtalloc.so*")
+            if (!hasAndroidShmem) add("libandroid-shmem.so*")
+        }
         val reason = when {
             !executable.isFile -> "Thiếu PRoot ARM64 trong APK."
             !loader.isFile -> "Thiếu PRoot ELF loader trong APK."
@@ -75,9 +80,9 @@ class ProotRuntime(context: Context) {
             "-b", "/dev",
             "-b", "/proc",
             "-b", "/sys",
-            "-b", "$share:/mnt/shared",
+            "-b", "$share:/mnt",
             "-b", "$home:/root",
-            "-b", "$temp:/tmp/penguos-host-tmp",
+            "-b", "$temp:/tmp",
             "-w", "/root",
             "/usr/bin/env", "-i",
             "HOME=/root",
