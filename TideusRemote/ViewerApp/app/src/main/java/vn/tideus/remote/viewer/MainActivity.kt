@@ -269,10 +269,10 @@ class MainActivity : AppCompatActivity() {
                     if (connected) placeholder.visibility = View.GONE
                     if (message.contains("offline", true) || message.contains("ngoại tuyến", true)) {
                         placeholder.visibility = View.VISIBLE
-                        placeholder.text = "HOST ĐANG NGOẠI TUYẾN\\n\\nController sẽ tự thử lại khi Host online."
+                        placeholder.text = "HOST ĐANG NGOẠI TUYẾN\n\nController sẽ tự thử lại khi Host online."
                     } else if (message.contains("error", true) || message.contains("lỗi", true)) {
                         placeholder.visibility = View.VISIBLE
-                        placeholder.text = "KẾT NỐI BỊ GIÁN ĐOẠN\\n\\nNhấn nút ↻ để thử lại."
+                        placeholder.text = "KẾT NỐI BỊ GIÁN ĐOẠN\n\nNhấn nút ↻ để thử lại."
                     }
                 }
             }
@@ -281,7 +281,7 @@ class MainActivity : AppCompatActivity() {
             dashboardStatus.text = "Không thể kết nối: ${e.message ?: "lỗi khởi tạo"}"
             remoteStatus.text = dashboardStatus.text
             placeholder.visibility = View.VISIBLE
-            placeholder.text = "KHÔNG KHỞI TẠO ĐƯỢC PHIÊN\\n\\nKiểm tra mạng rồi thử lại."
+            placeholder.text = "KHÔNG KHỞI TẠO ĐƯỢC PHIÊN\n\nKiểm tra mạng rồi thử lại."
             disconnect(false)
         }
     }
