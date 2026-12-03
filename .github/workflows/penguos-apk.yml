@@ -1,10 +1,10 @@
-name: Build PenguOS APK
+name: Build PenguOS Android APK
 
 on:
   workflow_dispatch:
   push:
     branches:
-      - penguos-app
+      - penguos-ondevice
     paths:
       - "PenguOS/**"
       - ".github/workflows/penguos-apk.yml"
@@ -12,10 +12,15 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: penguos-android-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   android:
-    name: Build PenguOS Android APK
+    name: Lint, test and build PenguOS
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -29,34 +34,60 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v4
 
-      - name: Install Android platform
-        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - name: Install Android SDK 36
+        run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
 
-      - name: Fetch noVNC 1.7.0 assets
+      - name: Download pinned noVNC viewer
         run: |
           mkdir -p PenguOS/app/src/main/assets/novnc
-          curl -fL --retry 3 https://github.com/novnc/noVNC/archive/refs/tags/v1.7.0.tar.gz -o /tmp/novnc.tar.gz
-          tar -xzf /tmp/novnc.tar.gz --strip-components=1 -C PenguOS/app/src/main/assets/novnc
+          curl --fail --location --retry 3 \
+            https://github.com/novnc/noVNC/archive/refs/tags/v1.7.0.tar.gz \
+            --output /tmp/novnc.tar.gz
+          tar -xzf /tmp/novnc.tar.gz --strip-components=1 \
+            -C PenguOS/app/src/main/assets/novnc
           test -s PenguOS/app/src/main/assets/novnc/core/rfb.js
           test -s PenguOS/app/src/main/assets/novnc/LICENSE.txt
+
+      - name: Verify project metadata
+        run: |
+          grep -q 'compileSdk = 36' PenguOS/app/build.gradle.kts
+          grep -q 'targetSdk = 36' PenguOS/app/build.gradle.kts
+          grep -q 'applicationId = "vn.penguos"' PenguOS/app/build.gradle.kts
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: "8.9"
+          gradle-version: "8.13"
+
+      - name: Run Android lint and unit tests
+        run: |
+          gradle --no-daemon --stacktrace -p PenguOS lintDebug testDebugUnitTest
 
       - name: Build debug APK
         run: gradle --no-daemon --stacktrace -p PenguOS assembleDebug
 
-      - name: Verify APK
+      - name: Verify APK output
         run: |
-          test -s PenguOS/app/build/outputs/apk/debug/app-debug.apk
-          ls -lh PenguOS/app/build/outputs/apk/debug/app-debug.apk
+          APK="PenguOS/app/build/outputs/apk/debug/app-debug.apk"
+          test -s "$APK"
+          sha256sum "$APK"
+          ls -lh "$APK"
 
-      - name: Upload APK artifact
+      - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
           name: PenguOS-Android-APK
           path: PenguOS/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload Android test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: PenguOS-Android-Reports
+          path: |
+            PenguOS/app/build/reports/
+            PenguOS/app/build/test-results/
+          if-no-files-found: ignore
           retention-days: 14
