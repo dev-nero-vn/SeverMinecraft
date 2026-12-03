@@ -29,7 +29,6 @@ if (!Number.isInteger(port) || port < 1024 || port > 65535) {
     rfb = new RFB(target, 'ws://127.0.0.1:' + port + '/websockify');
     rfb.scaleViewport = true;
     rfb.resizeSession = false;
-    rfb.showDotCursor = true;
     rfb.viewOnly = false;
     rfb.addEventListener('connect', () => status.textContent = 'Đã kết nối desktop');
     rfb.addEventListener('disconnect', e => status.textContent = e.detail.clean ? 'Đã ngắt kết nối' : 'Mất kết nối VNC');
