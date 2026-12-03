@@ -88,7 +88,8 @@ function renderInstances() {
   elements.grid.innerHTML = instances.map(item => {
     const preparing = item.status === "preparing" || item.status === "starting";
     const canOpen = !preparing && item.status !== "error";
-    return '<article class="machine-card">' +
+    const canDelete = item.status !== "preparing";
+    return '<article class="machine-card" data-id="' + escapeHtml(item.id) + '" tabindex="0">' +
       '<div class="machine-top"><div class="machine-brand"><div class="android-icon">◉</div>' +
       '<div style="min-width:0"><div class="machine-name">' + escapeHtml(item.name) + '</div>' +
       '<div class="machine-version">Android ' + escapeHtml(item.android_version) + ' · 64-bit</div></div></div>' +
@@ -101,7 +102,7 @@ function renderInstances() {
       '<button class="button button-primary open-machine" data-id="' + escapeHtml(item.id) + '"' + (canOpen ? "" : " disabled") + '>' +
       (item.status === "running" ? "Mở màn hình ↗" : preparing ? "Đang chuẩn bị…" : item.status === "error" ? "Không khả dụng" : "Bật & mở máy") + '</button>' +
       (item.status === "running" ? '<button class="button button-outline stop-machine" data-id="' + escapeHtml(item.id) + '">Tắt</button>' : "") +
-      '<button class="icon-button delete-machine" title="Xóa máy và dữ liệu" data-id="' + escapeHtml(item.id) + '">×</button>' +
+      '<button class="icon-button delete-machine" title="Xóa máy và dữ liệu" data-id="' + escapeHtml(item.id) + '"' + (canDelete ? "" : " disabled") + '>×</button>' +
       '</div></article>';
   }).join("");
 }
@@ -187,9 +188,42 @@ document.addEventListener("click", event => {
   const open = event.target.closest(".open-machine");
   const stop = event.target.closest(".stop-machine");
   const remove = event.target.closest(".delete-machine");
-  if (open && !open.disabled) openMachine(open.dataset.id);
-  if (stop) stopMachine(stop.dataset.id);
-  if (remove) deleteMachine(remove.dataset.id);
+  const card = event.target.closest(".machine-card");
+  if (open && !open.disabled) {
+    openMachine(open.dataset.id);
+    return;
+  }
+  if (stop) {
+    stopMachine(stop.dataset.id);
+    return;
+  }
+  if (remove && !remove.disabled) {
+    deleteMachine(remove.dataset.id);
+    return;
+  }
+  if (card && !event.target.closest("button")) {
+    const item = instances.find(row => row.id === card.dataset.id);
+    if (!item) return;
+    if (item.status === "preparing") {
+      showToast("Máy vẫn đang tải Android image. Chờ một chút rồi chạm lại.");
+    } else if (item.status === "error") {
+      showToast(item.last_error || "Máy đang có lỗi. Kiểm tra thông báo trên thẻ.", true);
+    } else {
+      openMachine(item.id);
+    }
+  }
+});
+
+document.addEventListener("keydown", event => {
+  if (event.key !== "Enter" && event.key !== " ") return;
+  const card = event.target.closest(".machine-card");
+  if (!card || event.target !== card) return;
+  event.preventDefault();
+  const item = instances.find(row => row.id === card.dataset.id);
+  if (!item) return;
+  if (item.status === "preparing") showToast("Máy vẫn đang tải Android image. Chờ một chút rồi chạm lại.");
+  else if (item.status === "error") showToast(item.last_error || "Máy đang có lỗi.", true);
+  else openMachine(item.id);
 });
 
 ["createButton", "heroCreate", "emptyCreate"].forEach(id => $(id).addEventListener("click", openCreate));
