@@ -247,7 +247,7 @@ class SafeRootfsExtractor(
 
     private fun directoryMode(mode: Int): Int {
         val ownerWrite = if ((mode and 0b010000000) != 0) 0b010000000 else 0
-        return 0b111101101 or ownerWrite or (mode and 0b0100000000000)
+        return 0x1ED or ownerWrite or (mode and 0x200)
     }
 
     private fun fileMode(mode: Int): Int {
