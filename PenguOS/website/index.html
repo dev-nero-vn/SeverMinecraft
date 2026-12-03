@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#08111b">
+<title>PenguOS — Linux VM Center</title>
+<link rel="icon" type="image/svg+xml" href="../assets/penguos-favicon.svg">
+<style>
+:root{color-scheme:dark;--bg:#07101b;--panel:#121f31;--line:#29415e;--blue:#20b4ef;--cyan:#55d5ff;--muted:#9aacc3;--white:#eef6ff}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 80% 0%,#123459 0%,transparent 40%),var(--bg);font-family:Inter,system-ui,Segoe UI,sans-serif;color:var(--white)}
+main{max-width:1040px;margin:0 auto;padding:30px 22px 64px}
+header{display:flex;align-items:center;gap:14px;margin-bottom:64px}
+header img{width:58px;height:58px}
+.brand{font-weight:800;font-size:24px;letter-spacing:.3px}
+.tag{color:var(--muted);font-size:11px;letter-spacing:1.8px}
+.hero{display:grid;grid-template-columns:1.2fr .8fr;gap:34px;align-items:center}
+h1{font-size:clamp(38px,7vw,66px);line-height:1.03;margin:0 0 18px}
+h1 span{color:var(--cyan)}
+p{color:var(--muted);line-height:1.7}
+.actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:26px}
+a.btn{display:inline-block;text-decoration:none;border-radius:14px;padding:13px 18px;font-weight:700;color:white;background:var(--blue);box-shadow:0 0 26px #169ad955}
+a.btn.secondary{background:#1a2a40;border:1px solid var(--line);box-shadow:none;color:#d8e8fa}
+.logo-card{display:grid;place-items:center;min-height:300px;background:linear-gradient(145deg,#162b48,#0d1728);border:1px solid var(--line);border-radius:30px;box-shadow:0 24px 80px #0006}
+.logo-card img{width:min(75%,250px);filter:drop-shadow(0 12px 28px #18baff44)}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:56px}
+.card{background:linear-gradient(145deg,#17273b,#101b2c);border:1px solid var(--line);border-radius:18px;padding:20px}
+.card b{display:block;margin-bottom:8px}
+.card p{font-size:13px;margin:0}
+.note{margin-top:24px;padding:18px;border:1px solid #5d7897;border-radius:16px;background:#101d2e}
+footer{margin-top:50px;color:#7890ab;font-size:12px}
+@media(max-width:720px){.hero{grid-template-columns:1fr}.logo-card{min-height:220px}.grid{grid-template-columns:1fr}header{margin-bottom:38px}}
+</style>
+</head>
+<body>
+<main>
+<header><img src="../assets/penguos-favicon.svg" alt="PenguOS logo"><div><div class="brand">PenguOS</div><div class="tag">LINUX VIRTUAL MACHINE CENTER</div></div></header>
+<section class="hero">
+<div>
+<div class="tag">ANDROID REMOTE MANAGER</div>
+<h1>Linux desktop.<br><span>Ở bất cứ đâu.</span></h1>
+<p>Quản lý máy ảo QEMU/KVM trên Linux host của bạn từ Android. Kết nối SSH có xác minh host key, truyền desktop qua VNC/noVNC trong đường hầm SSH, hỗ trợ chuột OTG và bàn phím vật lý.</p>
+<div class="actions">
+<a class="btn" href="https://github.com/dev-nero-vn/SeverMinecraft/actions/workflows/penguos-apk.yml">Mở bản build APK</a>
+<a class="btn secondary" href="../README_VI.md">Tài liệu cài đặt</a>
+</div>
+</div>
+<div class="logo-card"><img src="../assets/penguos-favicon.svg" alt="PenguOS mascot"></div>
+</section>
+<section class="grid">
+<div class="card"><b>VM thật trên host</b><p>Tạo, khởi động, tắt và snapshot VM bằng libvirt. Disk QCOW2 được lưu trên Linux host.</p></div>
+<div class="card"><b>Remote desktop</b><p>noVNC truyền màn hình thật qua SSH port-forward. Hỗ trợ thao tác chạm và OTG mouse.</p></div>
+<div class="card"><b>Bàn phím mở rộng</b><p>Có phím Esc, Tab, Ctrl, Alt, Super, Shift, F1–F12, phím điều hướng và nhập văn bản.</p></div>
+</section>
+<div class="note"><b>Yêu cầu:</b> cần một Linux host Ubuntu/Debian có KVM/libvirt và SSH. PenguOS không nhúng hệ điều hành, không tự thuê VPS và không hiển thị số liệu demo. Bản đầu chưa tích hợp GPU passthrough, kho ứng dụng bên trong guest hoặc cài OS tự động.</div>
+<footer>PenguOS • Android 8.1+ • QEMU/KVM • libvirt • noVNC</footer>
+</main>
+</body>
+</html>
