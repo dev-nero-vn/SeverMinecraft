@@ -33,7 +33,7 @@ PAIR_TOKEN_FILE = STATE_DIR / "api-token"
 async def local_or_paired(request, call_next):
     client_host = request.client.host if request.client else ""
     local_client = client_host in {"127.0.0.1", "::1", "localhost", "testclient"}
-    if not local_client:
+    if not local_client and request.url.path.startswith("/api/"):
         try:
             expected = PAIR_TOKEN_FILE.read_text(encoding="utf-8").strip()
         except OSError:
