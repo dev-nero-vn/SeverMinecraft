@@ -54,6 +54,9 @@ jobs:
           grep -q 'targetSdk = 36' PenguOS/app/build.gradle.kts
           grep -q 'applicationId = "vn.penguos"' PenguOS/app/build.gradle.kts
 
+      - name: Build audited ARM64 PRoot runtime
+        run: bash ci/build-penguos-proot.sh
+
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
