@@ -72,7 +72,7 @@ class MainActivity : AppCompatActivity() {
         root.addView(text("HOST CONTROL CENTER", 10f, violet, true).apply {
             setPadding(0, dp(24), 0, dp(3))
         })
-        root.addView(text("Điện thoại luôn\\nsẵn sàng từ xa", 27f, ink, true).apply {
+        root.addView(text("Điện thoại luôn\nsẵn sàng từ xa", 27f, ink, true).apply {
             setLineSpacing(dp(2).toFloat(), 1f)
             setPadding(0, dp(4), 0, 0)
         })
