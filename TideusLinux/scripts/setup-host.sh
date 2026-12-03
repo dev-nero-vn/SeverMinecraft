@@ -26,14 +26,16 @@ if ! id -nG "$USER" | tr ' ' '\n' | grep -qx docker; then
   NEED_RELOGIN=1
 fi
 
-BINDER_COUNT=18
+INSTANCE_LIMIT=6
 DEVICES=""
-for n in $(seq 1 "$BINDER_COUNT"); do
-  [[ -n "$DEVICES" ]] && DEVICES+=","
-  DEVICES+="binder${n}"
+for n in $(seq 1 "$INSTANCE_LIMIT"); do
+  for kind in binder hwbinder vndbinder; do
+    [[ -n "$DEVICES" ]] && DEVICES+=","
+    DEVICES+="$kind$n"
+  done
 done
 
-echo "Cấu hình $BINDER_COUNT binder device riêng (tối đa 6 máy, 3 device/máy)..."
+echo "Cấu hình 18 binder device có đúng vai trò (tối đa 6 máy, 3 device/máy)..."
 printf 'binder_linux\n' | sudo tee /etc/modules-load.d/tideus-redroid.conf >/dev/null
 printf 'options binder_linux devices=%s\n' "$DEVICES" | sudo tee /etc/modprobe.d/tideus-redroid.conf >/dev/null
 
@@ -93,6 +95,20 @@ fi
 
 echo
 echo "Tiếp theo:"
+STATE_DIR="${HOME}/.local/share/tideus-linux"
+mkdir -p "$STATE_DIR"
+chmod 700 "$STATE_DIR"
+TOKEN_FILE="$STATE_DIR/api-token"
+if [[ ! -s "$TOKEN_FILE" ]]; then
+  python3 -c 'import secrets; print(secrets.token_urlsafe(32))' > "$TOKEN_FILE"
+  chmod 600 "$TOKEN_FILE"
+fi
+echo
+echo "MÃ GHÉP ĐÔI TIDEUS LINUX (nhập trong APK):"
+cat "$TOKEN_FILE"
+echo
+echo "Không gửi mã này cho người lạ; không mở port 8787 ra Internet."
+
 echo "  cd TideusLinux"
-echo "  bash run.sh"
+echo "  TIDEUS_BIND=0.0.0.0 bash run.sh"
 echo "Mở trình duyệt Linux tại http://127.0.0.1:8787"
