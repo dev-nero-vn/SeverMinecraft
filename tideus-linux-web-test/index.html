@@ -21,6 +21,7 @@ footer{display:flex;justify-content:space-between;gap:12px;margin-top:32px;paddi
 .modalbg{position:fixed;inset:0;background:#030811ce;backdrop-filter:blur(7px);display:grid;place-items:center;padding:18px;z-index:20}.modalbg[hidden]{display:none}.modal{width:min(830px,100%);background:#121e2d;border:1px solid #3a5068;border-radius:15px;overflow:hidden;box-shadow:0 25px 80px #0009}.modalhead,.modalfoot{padding:14px 18px;display:flex;justify-content:space-between;align-items:center}.modalhead h2{font-size:15px;margin:0}.desktop{height:390px;background:radial-gradient(circle at 55% 20%,#34716f,#1d3551 50%,#121c34);position:relative}.deskbar{height:27px;background:#091321b8;padding:7px 12px;display:flex;justify-content:space-between;font-size:9px;color:#e2ecf7}.deskicons{display:grid;grid-template-columns:repeat(2,100px);gap:12px;padding:18px}.deskicons button{border:1px solid transparent;background:#10203955;color:white;border-radius:9px;display:grid;justify-items:center;gap:6px;padding:9px 3px;font-size:9px;cursor:pointer}.deskicons button:hover{background:#ffffff18;border-color:#ffffff36}.dock{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);display:flex;gap:9px;padding:8px 12px;border:1px solid #ffffff30;background:#071322b8;border-radius:12px}.toastbox{position:fixed;bottom:18px;right:18px;display:grid;gap:7px;z-index:30}.toast{padding:11px 13px;border:1px solid #3b576e;background:#1a2a3d;border-radius:9px;box-shadow:0 15px 30px #0006;font-size:10px;max-width:320px}.toast b{color:var(--mint)}
 @media(max-width:1050px){aside{width:210px;flex-basis:210px}main{padding:0 20px 16px}.stats{grid-template-columns:repeat(2,1fr)}}@media(max-width:760px){aside{width:62px;flex-basis:62px;padding:16px 7px}.brand{padding:0 5px 21px}.brand>span:last-child,.workspace,.navlabel,.bottom .connector div,.bottom .connector .status,.profile div{display:none}.nav button{justify-content:center;padding:12px 2px;font-size:0}.nav button span{font-size:16px}.bottom .connector,.profile{justify-content:center;padding:8px 0}.main{padding:0 13px 13px}.topbar{height:57px;margin-bottom:20px}.env{font-size:8px}.heading{align-items:flex-start;flex-direction:column}.buttons{width:100%}.buttons .btn{flex:1}.heading h1{font-size:22px}.machinegrid,.machinelist,.lower,.two,.settingsgrid{grid-template-columns:1fr}.catalog{grid-template-columns:repeat(2,1fr)}.androidhero{padding:17px}.phone{margin-right:0;transform:scale(.85)}footer{flex-direction:column}}@media(max-width:430px){.app-shell{min-width:350px}.main{padding-left:10px;padding-right:10px}.env{letter-spacing:0}.stats{gap:7px}.stat{padding:11px}.statvalue{font-size:23px}.catalog{grid-template-columns:1fr}.phone{display:none}.desktop{height:330px}}
 </style>
+<link rel="stylesheet" href="./desktop-ui.css">
 </head>
 <body>
 <div class="ribbon"><span class="dot"></span> WEB TEST LAB · DEMO MODE · CHƯA KẾT NỐI LINUX HOST THẬT</div>
@@ -115,7 +116,50 @@ footer{display:flex;justify-content:space-between;gap:12px;margin-top:32px;paddi
 <div class="modalbg" id="modal" hidden><section class="modal"><div class="modalhead"><div><p class="eyebrow">TIDEUS DESKTOP PREVIEW</p><h2>Linux Desktop</h2></div><button class="round" id="close">×</button></div><div class="desktop"><div class="deskbar"><span>● TIDEUS LINUX</span><span>Ubuntu 24.04 · Demo session</span><span>09:41</span></div><div class="deskicons">
 <button data-app="chrome"><span class="appicon chrome">◉</span>Google Chrome</button><button data-app="coccoc"><span class="appicon coccoc">C</span>Cốc Cốc</button><button data-app="android"><span class="appicon android">◇</span>Waydroid</button><button data-app="files"><span class="appicon files">▰</span>Files</button><button data-app="settings"><span class="appicon settings">⚙</span>Settings</button><button data-app="terminal"><span class="appicon terminal">>_</span>Terminal</button>
 </div><div class="dock"><span class="appicon files">▰</span><span class="appicon chrome">◉</span><span class="appicon android">◇</span><span class="appicon settings">⚙</span></div></div><div class="modalfoot"><span class="micro">Màn hình minh họa · chưa truyền hình ảnh Cloud</span><button class="btn primary" id="ok">Đóng</button></div></section></div>
-<div class="toastbox" id="toasts"></div>
+<div id="linux-desktop" class="linux-desktop" hidden>
+<header class="ld-topbar">
+  <div class="ld-brand"><span class="ld-brand-mark">T</span><b>TIDEUS LINUX</b><span class="ld-separator"></span><span id="ld-machine-name">TIDEUS-UBUNTU</span></div>
+  <div class="ld-top-center"><span>Activities</span><span class="ld-top-divider"></span><span id="ld-machine-status">Ubuntu 24.04 LTS · Desktop</span></div>
+  <div class="ld-top-actions"><span class="ld-live"><i></i> PREVIEW SESSION</span><span id="ld-clock">--:--</span><button id="ld-back" class="ld-back">← Quay lại quản lý</button></div>
+</header>
+<main id="ld-workspace" class="ld-workspace">
+  <div class="ld-orb ld-orb-a"></div><div class="ld-orb ld-orb-b"></div>
+  <div class="ld-welcome"><div class="ld-kicker">YOUR PRIVATE WORKSPACE</div><h1>Linux Desktop</h1><p id="ld-welcome-machine">Ubuntu 24.04 LTS · TIDEUS Cloud Lab</p><div class="ld-session-chip"><i></i> Phiên desktop thử nghiệm đang mở</div></div>
+  <div class="ld-desktop-icons">
+    <button data-ld-app="files"><span class="ld-appicon files">▰</span><b>Home</b></button>
+    <button data-ld-app="chrome"><span class="ld-appicon chrome">◉</span><b>Google Chrome</b></button>
+    <button data-ld-app="coccoc"><span class="ld-appicon coccoc">C</span><b>Cốc Cốc</b></button>
+    <button data-ld-app="waydroid"><span class="ld-appicon android">◇</span><b>Android / Waydroid</b></button>
+    <button data-ld-app="terminal"><span class="ld-appicon terminal">&gt;_</span><b>Terminal</b></button>
+    <button data-ld-app="settings"><span class="ld-appicon settings">⚙</span><b>Settings</b></button>
+  </div>
+  <div id="ld-window-stage" class="ld-window-stage"></div>
+  <div id="ld-start-menu" class="ld-start-menu" hidden>
+    <div class="ld-start-head"><div><b>Applications</b><small>Ứng dụng trên Linux Desktop</small></div><span>ALL APPS</span></div>
+    <div class="ld-start-grid">
+      <button data-ld-app="chrome"><span class="ld-appicon chrome">◉</span>Chrome</button>
+      <button data-ld-app="coccoc"><span class="ld-appicon coccoc">C</span>Cốc Cốc</button>
+      <button data-ld-app="waydroid"><span class="ld-appicon android">◇</span>Waydroid</button>
+      <button data-ld-app="files"><span class="ld-appicon files">▰</span>Files</button>
+      <button data-ld-app="terminal"><span class="ld-appicon terminal">&gt;_</span>Terminal</button>
+      <button data-ld-app="settings"><span class="ld-appicon settings">⚙</span>Settings</button>
+    </div>
+    <div class="ld-start-footer"><span>Ubuntu Linux · TIDEUS</span><button id="ld-start-power">⏻</button></div>
+  </div>
+</main>
+<footer class="ld-dock">
+  <button class="ld-start-button" id="ld-start-button" title="Applications">◈</button><span class="ld-dock-divider"></span>
+  <button data-ld-app="files" title="Files"><span class="ld-appicon files">▰</span></button>
+  <button data-ld-app="chrome" title="Chrome"><span class="ld-appicon chrome">◉</span></button>
+  <button data-ld-app="coccoc" title="Cốc Cốc"><span class="ld-appicon coccoc">C</span></button>
+  <button data-ld-app="waydroid" title="Waydroid"><span class="ld-appicon android">◇</span></button>
+  <button data-ld-app="terminal" title="Terminal"><span class="ld-appicon terminal">&gt;_</span></button>
+  <button data-ld-app="settings" title="Settings"><span class="ld-appicon settings">⚙</span></button>
+  <span class="ld-dock-spacer"></span><span class="ld-dock-resource" id="ld-resource">4 vCPU · 8GB RAM · 500GB</span>
+</footer>
+<div class="ld-watermark">WEB TEST LAB · TƯƠNG TÁC MÔ PHỎNG · CHƯA PHẢI LINUX HOST THẬT</div>
+<div id="ld-toasts" class="ld-toasts"></div>
+</div><div class="toastbox" id="toasts"></div>
 <script>
 (function(){
 const KEY="tideus-web-test-v2";
@@ -150,15 +194,15 @@ function progress(j,fn){const values=[6,14,23,35,48,61,74,86,95,100];let i=0;con
 function create(source){
 const n=state.machines.length+1;const base=source||{cpu:4,ram:8,disk:500,image:"Ubuntu 24.04 LTS"};
 const m={id:"vm-"+Math.random().toString(36).slice(2,8),name:"TIDEUS-UBUNTU-"+String(n).padStart(2,"0"),image:base.image,cpu:base.cpu,ram:base.ram,disk:base.disk,status:"creating",progress:0,demo:false};
-state.machines.push(m);const j=newJob(source?"Nhân bản Linux instance":"Tạo Linux instance",m.name,"Tạo cấu hình và volume (mô phỏng)");save();render();progress(j,()=>{m.status="stopped";j.detail="Instance demo đã sẵn sàng";save();render();toast("Tác vụ hoàn thành","Đây chỉ là instance mô phỏng trên web.");});toast("Đã tạo tác vụ","Đang chạy tiến trình demo 0–100%.");
+state.machines.push(m);const j=newJob(source?"Nhân bản Linux instance":"Tạo Linux instance",m.name,"Tạo cấu hình và volume (mô phỏng)");save();render();progress(j,()=>{m.status="running";j.detail="Instance demo đã sẵn sàng và đang chạy";save();render();openLinuxDesktop(m.id);toast("Máy Linux đã sẵn sàng","Máy demo vẫn chạy khi bạn quay lại bảng điều khiển.");});toast("Đã tạo tác vụ","Đang chạy tiến trình demo 0–100%.");
 }
 function clone(id){const m=state.machines.find(x=>x.id===id);if(m)create({cpu:m.cpu,ram:m.ram,disk:m.disk,image:m.image});}
 function power(id){const m=state.machines.find(x=>x.id===id);if(!m||["creating","starting","stopping"].includes(m.status))return;const start=m.status!=="running";m.status=start?"starting":"stopping";m.progress=0;const j=newJob(start?"Khởi động Linux":"Tắt Linux",m.name,start?"Boot desktop (mô phỏng)":"Shutdown (mô phỏng)");save();render();progress(j,()=>{m.status=start?"running":"stopped";j.detail=start?"Desktop demo đã bật":"Máy demo đã tắt";save();render();toast(start?"Máy đã bật (demo)":"Máy đã tắt (demo)",m.name);});}
 function del(id){const m=state.machines.find(x=>x.id===id);if(!m)return;if(confirm("Xóa instance demo "+m.name+" khỏi trình duyệt?")){state.machines=state.machines.filter(x=>x.id!==id);save();render();toast("Đã xóa","Không có máy chủ hoặc dữ liệu thật nào bị xóa.");}}
-function desktop(){ $("#modal").hidden=false; }
+function desktop(id){ openLinuxDesktop(id || (state.machines.find(m=>m.status==="running")||state.machines[0]||{}).id); }
 function app(name){if(name==="android"){show("android");return;}if(name==="files"){show("storage");return;}if(name==="settings"){show("settings");return;}const map={chrome:"Google Chrome",coccoc:"Cốc Cốc",terminal:"Terminal"};toast(map[name]||"Ứng dụng", "Chức năng sẽ chạy sau khi kết nối Linux host thật.");}
 document.addEventListener("click",e=>{
-const a=e.target.closest("[data-act]");if(a){const id=a.dataset.id;if(a.dataset.act==="clone")clone(id);if(a.dataset.act==="power")power(id);if(a.dataset.act==="delete")del(id);if(a.dataset.act==="desktop")desktop();}
+const a=e.target.closest("[data-act]");if(a){const id=a.dataset.id;if(a.dataset.act==="clone")clone(id);if(a.dataset.act==="power")power(id);if(a.dataset.act==="delete")del(id);if(a.dataset.act==="desktop")desktop(id);}
 const p=e.target.closest("[data-app]");if(p)app(p.dataset.app);
 });
 $("#create").onclick=()=>create();$("#create-top").onclick=()=>create();$("#refresh").onclick=()=>{render();toast("Làm mới","Đã tải lại dữ liệu demo trong trình duyệt.");};
@@ -171,4 +215,5 @@ all('input[name="perf"]').forEach(r=>r.onchange=()=>toast("Đã lưu cấu hình
 render();
 })();
 </script>
+<script src="./desktop-ui.js"></script>
 </body></html>
