@@ -8,7 +8,7 @@ TIDEUS LINUX is a local web dashboard for a Linux host that runs multiple indepe
 2. Start the TIDEUS LINUX dashboard.
 3. Press **Tạo máy**, choose a name and Android version.
 4. TIDEUS downloads the Android image and creates a dedicated container and persistent `/data` directory.
-5. The new machine appears in the dashboard. When its status changes from **Đang tạo** to **Đang chạy**, press **Bật & mở máy** or **Mở màn hình**. The Android screen opens in a real scrcpy window on the Linux desktop.
+5. The new machine appears in the dashboard. When its status changes from **Đang tạo** to **Đang chạy**, tap anywhere on its card (or press **Bật & mở máy**). The Android screen opens in a real scrcpy window on the Linux desktop.
 
 There is no manual rootfs upload, rootfs checksum prompt, or per-machine terminal setup in this flow. The Android image is fetched automatically from Docker Hub when the machine is created.
 
