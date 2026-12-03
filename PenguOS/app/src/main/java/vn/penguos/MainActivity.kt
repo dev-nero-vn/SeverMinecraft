@@ -272,8 +272,7 @@ class MainActivity : AppCompatActivity() {
             set -e
             if [ "$(id -u)" -ne 0 ]; then echo "Cần root hoặc sudo."; exit 20; fi
             . /etc/os-release
-            OS_ID=$(grep '^ID=' /etc/os-release | cut -d= -f2 | tr -d '"')
-            case "$OS_ID" in ubuntu|debian) ;; *) echo "Chỉ hỗ trợ Ubuntu/Debian trong bản này."; exit 21 ;; esac
+            case "$(grep '^ID=' /etc/os-release | cut -d= -f2 | tr -d '"')" in ubuntu|debian) ;; *) echo "Chỉ hỗ trợ Ubuntu/Debian trong bản này."; exit 21 ;; esac
             apt-get update
             DEBIAN_FRONTEND=noninteractive apt-get install -y qemu-kvm qemu-utils libvirt-daemon-system libvirt-clients virtinst bridge-utils novnc websockify curl ca-certificates
             systemctl enable --now libvirtd
