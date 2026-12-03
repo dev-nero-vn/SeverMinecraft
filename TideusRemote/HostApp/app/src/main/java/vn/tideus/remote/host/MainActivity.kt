@@ -17,6 +17,7 @@ import java.security.SecureRandom
 
 class MainActivity : AppCompatActivity() {
     private lateinit var statusText: TextView
+    private lateinit var statusDot: TextView
     private lateinit var controlSwitch: Switch
     private val prefs by lazy { getSharedPreferences("host", MODE_PRIVATE) }
     private val projectionRequest = 7001
@@ -28,7 +29,7 @@ class MainActivity : AppCompatActivity() {
 
     private val statusReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
-            statusText.text = intent?.getStringExtra(HostStreamService.EXTRA_STATUS) ?: "Host đang hoạt động"
+            updateStatus(intent?.getStringExtra(HostStreamService.EXTRA_STATUS) ?: "Host đang hoạt động")
         }
     }
 
@@ -48,7 +49,10 @@ class MainActivity : AppCompatActivity() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(20), dp(20), dp(20), dp(28))
-            setBackgroundColor(canvas)
+            background = GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                intArrayOf(Color.rgb(8, 13, 24), Color.rgb(19, 19, 43), Color.rgb(8, 13, 24))
+            )
         }
         val header = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
         header.addView(TextView(this).apply {
@@ -65,17 +69,22 @@ class MainActivity : AppCompatActivity() {
         header.addView(brand, LinearLayout.LayoutParams(0, -2, 1f))
         header.addView(pill("HOST APP", violet))
         root.addView(header)
-        root.addView(text("Thiết bị của bạn", 27f, ink, true).apply {
-            setPadding(0, dp(24), 0, 0)
+        root.addView(text("HOST CONTROL CENTER", 10f, violet, true).apply {
+            setPadding(0, dp(24), 0, dp(3))
         })
-        root.addView(text("Luôn sẵn sàng để Controller truy cập từ xa.", 13f, muted))
+        root.addView(text("Điện thoại luôn\\nsẵn sàng từ xa", 27f, ink, true).apply {
+            setLineSpacing(dp(2).toFloat(), 1f)
+            setPadding(0, dp(4), 0, 0)
+        })
+        root.addView(text("Kết nối Controller qua Internet — không cần cùng Wi-Fi.", 13f, muted))
 
         val statusCard = card()
         statusCard.addView(text("TRẠNG THÁI THIẾT BỊ", 10f, violet, true))
         val statusRow = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
-        statusRow.addView(TextView(this).apply {
-            text = "●"; textSize = 17f; setTextColor(Color.rgb(59, 202, 153))
-        })
+        statusDot = TextView(this).apply {
+            text = "●"; textSize = 17f; setTextColor(Color.rgb(247, 177, 84))
+        }
+        statusRow.addView(statusDot)
         statusText = text("Chưa bật Host", 16f, ink, true).apply {
             setPadding(dp(8), 0, 0, 0)
         }
@@ -87,7 +96,7 @@ class MainActivity : AppCompatActivity() {
         statusCard.addView(actionButton("BẬT HOST VÀ CHIA SẺ MÀN HÌNH", true) { requestCapture() })
         statusCard.addView(actionButton("DỪNG HOST", false) {
             stopService(Intent(this, HostStreamService::class.java))
-            statusText.text = "Đã dừng Host"
+            updateStatus("Đã dừng Host")
         })
         root.addView(statusCard)
 
@@ -104,6 +113,13 @@ class MainActivity : AppCompatActivity() {
         permissions.addView(text("Cần bật Trợ năng để nhận chạm/vuốt và quyền quản trị để khóa màn hình từ xa.", 12f, muted))
         permissions.addView(actionButton("MỞ CÀI ĐẶT TRỢ NĂNG", false) {
             startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+        })
+        permissions.addView(actionButton("MỞ CÀI ĐẶT PIN", false) {
+            try {
+                startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+            } catch (_: Exception) {
+                Toast.makeText(this, "Hãy mở Cài đặt ứng dụng và cho phép chạy nền.", Toast.LENGTH_LONG).show()
+            }
         })
         permissions.addView(actionButton("CHO PHÉP KHÓA MÀN HÌNH", false) {
             val dpm = getSystemService(DEVICE_POLICY_SERVICE) as DevicePolicyManager
@@ -145,6 +161,20 @@ class MainActivity : AppCompatActivity() {
         super.onPause()
     }
 
+    private fun updateStatus(message: String) {
+        if (::statusText.isInitialized) statusText.text = message
+        if (::statusDot.isInitialized) {
+            val color = when {
+                message.contains("lỗi", true) || message.contains("đã dừng", true) -> Color.rgb(244, 104, 120)
+                message.contains("trực tuyến", true) ||
+                    message.contains("đã kết nối", true) ||
+                    message.contains("chạy nền", true) -> Color.rgb(59, 202, 153)
+                else -> Color.rgb(247, 177, 84)
+            }
+            statusDot.setTextColor(color)
+        }
+    }
+
     private fun requestCapture() {
         prefs.edit().putBoolean("allow_control", controlSwitch.isChecked).apply()
         val manager = getSystemService(MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
@@ -164,7 +194,7 @@ class MainActivity : AppCompatActivity() {
                     putExtra(HostStreamService.EXTRA_TOKEN, prefs.getString("device_token", ""))
                 }
                 startForegroundService(service)
-                statusText.text = "Đang khởi động Host…"
+                updateStatus("Đang khởi động Host…")
             } else Toast.makeText(this, "Bạn chưa cấp quyền chia sẻ màn hình", Toast.LENGTH_SHORT).show()
         }
     }
