@@ -126,3 +126,44 @@
  .machine-screen-preview{height:104px}
  .machine-screen-preview .preview-open{opacity:1}
 }
+
+
+/* Fit every application window inside the visible desktop viewport */
+.ld-window{
+  width:min(880px,calc(100vw - 32px));
+  height:min(560px,calc(100dvh - 112px));
+  max-height:calc(100dvh - 80px);
+  min-height:230px;
+}
+.ld-window-content{min-height:0;overflow:hidden;display:flex;flex-direction:column}
+.ld-window-content:has(.ld-file-layout){padding:0}
+.ld-file-layout{
+  display:grid;
+  grid-template-columns:158px minmax(0,1fr);
+  flex:1 1 auto;
+  height:auto;
+  min-height:0;
+  overflow:hidden;
+}
+.ld-file-sidebar{min-width:0;overflow-y:auto}
+.ld-file-main{min-width:0;min-height:0;overflow:auto}
+.ld-file-grid{grid-template-columns:repeat(auto-fill,minmax(min(118px,100%),1fr))}
+.ld-file-item{min-width:0;overflow-wrap:anywhere}
+.ld-file-item b{max-width:100%;overflow-wrap:anywhere;text-align:center}
+.ld-file-item small{color:#8ea6bd;font-size:8px}
+.ld-toolbar{flex:0 0 auto;min-width:0}
+@media(max-width:700px){
+ .ld-window{
+   width:calc(100vw - 12px);
+   height:calc(100dvh - 92px);
+   max-height:calc(100dvh - 72px);
+   min-height:220px;
+   left:6px;top:7px;transform:none
+ }
+ .ld-file-layout{grid-template-columns:98px minmax(0,1fr)}
+ .ld-file-sidebar{padding:8px 5px}
+ .ld-file-sidebar button{padding:8px 5px;font-size:9px}
+ .ld-file-main{padding:8px}
+ .ld-toolbar{gap:5px;padding:8px}
+ .ld-toolbar button{padding:7px 7px;font-size:8px}
+}
