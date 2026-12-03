@@ -141,7 +141,7 @@ class LinuxEnvironmentStore(context: Context) {
     private fun deleteTreeWithoutFollowingSymlinks(target: File) {
         if (!target.exists() && !isSymlink(target)) return
         if (isSymlink(target)) {
-            Os.unlink(target.absolutePath)
+            check(target.delete() || !isSymlink(target)) { "Không xóa được symlink." }
             return
         }
         if (target.isDirectory) {
