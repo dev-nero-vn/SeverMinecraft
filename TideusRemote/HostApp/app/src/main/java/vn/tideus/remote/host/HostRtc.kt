@@ -41,7 +41,7 @@ class HostRtc(
             override fun onStop() { stop() }
         })
         capturer.initialize(surfaceHelper, context, videoSource.capturerObserver)
-        capturer.startCapture(720, 1280, 20)
+        capturer.startCapture(720, 1440, 20)
         videoTrack = factory.createVideoTrack("tideus_screen", videoSource)
         signal = SignalSocket(signalingUrl, deviceId, token) { onSignal(it) }
     }

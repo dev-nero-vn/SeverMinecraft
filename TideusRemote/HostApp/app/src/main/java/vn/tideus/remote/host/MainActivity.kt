@@ -105,7 +105,7 @@ class MainActivity : AppCompatActivity() {
         identity.addView(text("Dùng ID hoặc Token để liên kết Controller. Chỉ nhập một trong hai, không cần email.", 12f, muted))
         identity.addView(credentialCard("DEVICE ID", deviceId, "ID") { copy(deviceId, "ID") })
         identity.addView(credentialCard("SECRET TOKEN", token, "TOKEN") { copy(token, "Token") })
-        identity.addView(text("Không chia sẻ Token công khai. Người có ID hoặc Token có thể yêu cầu kết nối tới Host.", 10f, Color.rgb(235, 184, 112)))
+        identity.addView(text("Giữ kín cả ID và Token. Người có một trong hai đều có thể yêu cầu kết nối tới Host.", 10f, Color.rgb(235, 184, 112)))
         root.addView(identity)
 
         val permissions = card()

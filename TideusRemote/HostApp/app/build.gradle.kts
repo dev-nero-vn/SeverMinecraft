@@ -10,8 +10,8 @@ android {
         applicationId = "vn.tideus.remote.host"
         minSdk = 27
         targetSdk = 28
-        versionCode = 3
-        versionName = "1.0.1"
+        versionCode = 4
+        versionName = "1.0.2"
         buildConfigField("String", "SIGNALING_URL", "\"wss://tideus-remote-signaling.onrender.com\"")
     }
     compileOptions {

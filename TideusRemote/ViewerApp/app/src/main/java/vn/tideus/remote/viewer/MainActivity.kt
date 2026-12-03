@@ -31,7 +31,7 @@ class MainActivity : AppCompatActivity() {
     private var lastX = 0f
     private var lastY = 0f
     private var downAt = 0L
-    private val remoteAspect = 9f / 16f
+    private val remoteAspect = 0.5f
     private val prefs by lazy { getSharedPreferences("controller", MODE_PRIVATE) }
     private val ink = Color.rgb(242, 246, 255)
     private val muted = Color.rgb(151, 164, 188)
