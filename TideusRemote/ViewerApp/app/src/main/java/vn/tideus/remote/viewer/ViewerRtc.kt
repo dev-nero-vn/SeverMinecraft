@@ -58,7 +58,14 @@ class ViewerRtc(
     private fun onSignal(message: JSONObject) {
         when (message.optString("type")) {
             "connected" -> status("Đã kết nối Host · ${message.optString("name", "Android")}")
-            "host-offline" -> status("Host đang ngoại tuyến · Mở Host để kết nối lại")
+            "host-offline" -> {
+                status("Host đang ngoại tuyến · Controller sẽ tự thử ghép lại")
+                synchronized(pendingRemoteCandidates) {
+                    remoteDescriptionReady = false
+                    pendingRemoteCandidates.clear()
+                }
+                control = null
+            }
             "host-replaced" -> status("Host đang đăng nhập ở một phiên khác")
             "signal" -> {
                 val payload = message.optJSONObject("payload") ?: return
