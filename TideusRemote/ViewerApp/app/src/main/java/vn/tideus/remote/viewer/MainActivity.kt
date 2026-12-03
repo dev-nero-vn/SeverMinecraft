@@ -65,8 +65,7 @@ class MainActivity : AppCompatActivity() {
         val saved = prefs.getString("credential", null)
         if (!saved.isNullOrBlank()) {
             credentialInput.setText(saved)
-            // Restore the saved pairing in the background; keep the dashboard visible.
-            connectToHost(saved, showRemoteScreen = false)
+            dashboardStatus.text = "Đã lưu thiết bị · Nhấn MỞ THIẾT BỊ để kết nối"
         }
     }
 
@@ -277,8 +276,8 @@ class MainActivity : AppCompatActivity() {
                 }
             }
             rtc!!.connect()
-        } catch (e: Exception) {
-            dashboardStatus.text = "Không thể kết nối: ${e.message ?: "lỗi khởi tạo"}"
+        } catch (e: Throwable) {
+            dashboardStatus.text = "Không thể kết nối: ${e.message ?: e.javaClass.simpleName}"
             remoteStatus.text = dashboardStatus.text
             placeholder.visibility = View.VISIBLE
             placeholder.text = "KHÔNG KHỞI TẠO ĐƯỢC PHIÊN\n\nKiểm tra mạng rồi thử lại."

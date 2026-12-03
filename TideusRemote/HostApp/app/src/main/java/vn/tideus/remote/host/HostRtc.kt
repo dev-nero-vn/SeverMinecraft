@@ -31,8 +31,7 @@ class HostRtc(
     init {
         PeerConnectionFactory.initialize(PeerConnectionFactory.InitializationOptions.builder(context).createInitializationOptions())
         factory = PeerConnectionFactory.builder()
-            .setVideoEncoderFactory(DefaultVideoEncoderFactory(egl.eglBaseContext, true, true))
-            .setVideoDecoderFactory(DefaultVideoDecoderFactory(egl.eglBaseContext))
+            .setVideoEncoderFactory(DefaultVideoEncoderFactory(egl.eglBaseContext, true, false))
             .createPeerConnectionFactory()
         videoSource = factory.createVideoSource(true)
         surfaceHelper = SurfaceTextureHelper.create("TideusCapture", egl.eglBaseContext)
@@ -41,7 +40,7 @@ class HostRtc(
             override fun onStop() { stop() }
         })
         capturer.initialize(surfaceHelper, context, videoSource.capturerObserver)
-        capturer.startCapture(720, 1440, 20)
+        capturer.startCapture(480, 960, 12)
         videoTrack = factory.createVideoTrack("tideus_screen", videoSource)
         signal = SignalSocket(signalingUrl, deviceId, token) { onSignal(it) }
     }

@@ -1,66 +1,135 @@
 package vn.tideus.remote.host
 
 import android.app.*
-import android.content.Context
 import android.content.Intent
 import android.os.Build
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
 import android.os.PowerManager
+import java.util.concurrent.Executors
 
 class HostStreamService : Service() {
-    private var rtc: HostRtc? = null
+    private val worker = Executors.newSingleThreadExecutor()
+    private val mainHandler = Handler(Looper.getMainLooper())
+    @Volatile private var rtc: HostRtc? = null
+    @Volatile private var stopping = false
     private var wakeLock: PowerManager.WakeLock? = null
 
     override fun onCreate() {
         super.onCreate()
-        val pm = getSystemService(POWER_SERVICE) as PowerManager
-        wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "TideusRemote:HostCpu").apply {
-            setReferenceCounted(false)
-            acquire()
-        }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP) {
-            stopSelf()
+            stopping = true
+            stopSelf(startId)
             return START_NOT_STICKY
         }
-        if (intent == null) return START_NOT_STICKY
+
+        // Enter foreground immediately. Screen-capture/WebRTC initialization can take time.
+        try {
+            startForeground(NOTIFICATION_ID, buildNotification("Đang chuẩn bị chia sẻ màn hình…"))
+        } catch (error: Throwable) {
+            sendStatus("Không thể tạo thông báo dịch vụ: ${error.message ?: error.javaClass.simpleName}")
+            stopSelf(startId)
+            return START_NOT_STICKY
+        }
+
+        acquireWakeLock()
+
+        if (intent == null) {
+            failStart(startId, "Thiếu dữ liệu khởi tạo Host.")
+            return START_NOT_STICKY
+        }
+
         @Suppress("DEPRECATION")
         val data = intent.getParcelableExtra<Intent>(EXTRA_RESULT_DATA)
         val resultCode = intent.getIntExtra(EXTRA_RESULT_CODE, Activity.RESULT_CANCELED)
         val server = intent.getStringExtra(EXTRA_SERVER) ?: BuildConfig.SIGNALING_URL
         val deviceId = intent.getStringExtra(EXTRA_DEVICE_ID).orEmpty()
         val token = intent.getStringExtra(EXTRA_TOKEN).orEmpty()
+
         if (resultCode != Activity.RESULT_OK || data == null || deviceId.isBlank() || token.isBlank()) {
-            stopSelf(); return START_NOT_STICKY
+            failStart(startId, "Chưa nhận được quyền chia sẻ màn hình. Hãy bật Host lại và xác nhận hộp thoại Android.")
+            return START_NOT_STICKY
         }
-        startForeground(NOTIFICATION_ID, buildNotification())
-        rtc?.stop()
-        rtc = HostRtc(this, data, server, deviceId, token) { message -> sendStatus(message) }
-        rtc?.start()
-        sendStatus("Host đang chạy nền · Chờ Controller kết nối")
+
+        stopping = false
+        sendStatus("Đang khởi tạo bộ truyền màn hình…")
+
+        // Keep native WebRTC creation and MediaProjection capture off Android's main thread.
+        worker.execute {
+            var newRtc: HostRtc? = null
+            try {
+                newRtc = HostRtc(this, data, server, deviceId, token) { message -> sendStatus(message) }
+                if (stopping) {
+                    newRtc.stop()
+                    return@execute
+                }
+                val previous = rtc
+                rtc = newRtc
+                previous?.stop()
+                newRtc.start()
+                sendStatus("Host đang chạy · Chờ Controller kết nối")
+            } catch (error: Throwable) {
+                try { newRtc?.stop() } catch (_: Throwable) {}
+                val reason = error.message ?: error.javaClass.simpleName
+                sendStatus("Host không khởi động được: $reason")
+                mainHandler.post {
+                    stopForeground(true)
+                    stopSelf(startId)
+                }
+            }
+        }
         return START_NOT_STICKY
     }
 
-    private fun sendStatus(message: String) {
-        sendBroadcast(Intent(ACTION_STATUS).setPackage(packageName).putExtra(EXTRA_STATUS, message))
-        val manager = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
-        manager.notify(NOTIFICATION_ID, buildNotification(message))
+    private fun acquireWakeLock() {
+        try {
+            if (wakeLock?.isHeld == true) return
+            val pm = getSystemService(POWER_SERVICE) as PowerManager
+            wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "TideusRemote:HostCpu").apply {
+                setReferenceCounted(false)
+                acquire(6 * 60 * 60 * 1000L)
+            }
+        } catch (error: Throwable) {
+            sendStatus("Không bật được WakeLock: ${error.message ?: error.javaClass.simpleName}")
+        }
     }
 
-    private fun buildNotification(status: String = "Host sẽ tiếp tục chạy khi thoát giao diện"): Notification {
+    private fun failStart(startId: Int, message: String) {
+        sendStatus(message)
+        mainHandler.post {
+            stopForeground(true)
+            stopSelf(startId)
+        }
+    }
+
+    private fun sendStatus(message: String) {
+        try {
+            sendBroadcast(Intent(ACTION_STATUS).setPackage(packageName).putExtra(EXTRA_STATUS, message))
+            val manager = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
+            manager.notify(NOTIFICATION_ID, buildNotification(message))
+        } catch (_: Throwable) {
+            // Status reporting must not crash the foreground streaming service.
+        }
+    }
+
+    private fun buildNotification(status: String = "Host đang chờ Controller"): Notification {
         val channelId = "tideus_remote_host"
         if (Build.VERSION.SDK_INT >= 26) {
             val channel = NotificationChannel(channelId, "Tideus Remote Host", NotificationManager.IMPORTANCE_LOW)
             getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
         }
-        val piFlags = PendingIntent.FLAG_UPDATE_CURRENT or (if (Build.VERSION.SDK_INT >= 23) PendingIntent.FLAG_IMMUTABLE else 0)
+        val piFlags = PendingIntent.FLAG_UPDATE_CURRENT or
+            (if (Build.VERSION.SDK_INT >= 23) PendingIntent.FLAG_IMMUTABLE else 0)
         val openPending = PendingIntent.getActivity(this, 10, Intent(this, MainActivity::class.java), piFlags)
-        val stopPending = PendingIntent.getService(this, 11,
-            Intent(this, HostStreamService::class.java).setAction(ACTION_STOP), piFlags)
+        val stopPending = PendingIntent.getService(
+            this, 11, Intent(this, HostStreamService::class.java).setAction(ACTION_STOP), piFlags
+        )
         return Notification.Builder(this, channelId)
-            .setContentTitle("Tideus Remote Host đang chạy")
+            .setContentTitle("Tideus Remote Host")
             .setContentText(status)
             .setSmallIcon(android.R.drawable.ic_menu_view)
             .setContentIntent(openPending)
@@ -72,14 +141,22 @@ class HostStreamService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onDestroy() {
-        rtc?.stop(); rtc = null
-        try { if (wakeLock?.isHeld == true) wakeLock?.release() } catch (_: Exception) {}
+        stopping = true
+        val active = rtc
+        rtc = null
+        try {
+            worker.execute { try { active?.stop() } catch (_: Throwable) {} }
+        } catch (_: Throwable) {
+            try { active?.stop() } catch (_: Throwable) {}
+        }
+        worker.shutdown()
+        try { if (wakeLock?.isHeld == true) wakeLock?.release() } catch (_: Throwable) {}
         wakeLock = null
         super.onDestroy()
     }
 
     override fun onTaskRemoved(rootIntent: Intent?) {
-        // Keep the foreground service active when the user dismisses the app task.
+        // Keep the foreground service alive when the user dismisses the app task.
         super.onTaskRemoved(rootIntent)
     }
 
