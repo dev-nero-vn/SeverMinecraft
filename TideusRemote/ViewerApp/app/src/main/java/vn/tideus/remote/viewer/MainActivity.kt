@@ -65,7 +65,8 @@ class MainActivity : AppCompatActivity() {
         val saved = prefs.getString("credential", null)
         if (!saved.isNullOrBlank()) {
             credentialInput.setText(saved)
-            connectToHost(saved)
+            // Restore the saved pairing in the background; keep the dashboard visible.
+            connectToHost(saved, showRemoteScreen = false)
         }
     }
 
@@ -253,10 +254,12 @@ class MainActivity : AppCompatActivity() {
         connectToHost(credential)
     }
 
-    private fun connectToHost(credential: String) {
-        // Start a fresh signaling/WebRTC session so reconnect works after a broken socket.
+    private fun connectToHost(credential: String, showRemoteScreen: Boolean = true) {
+        // Recreate the WebRTC session when the user explicitly retries.
         disconnect(false)
-        showRemote()
+        if (showRemoteScreen) showRemote() else showDashboard()
+        dashboardStatus.text = "Đang tìm Host đã ghép…"
+        remoteStatus.text = "Đang kết nối tới Host…"
         try {
             rtc = ViewerRtc(this, BuildConfig.SIGNALING_URL, credential, renderer, egl!!) { message ->
                 runOnUiThread {
@@ -266,7 +269,10 @@ class MainActivity : AppCompatActivity() {
                     if (connected) placeholder.visibility = View.GONE
                     if (message.contains("offline", true) || message.contains("ngoại tuyến", true)) {
                         placeholder.visibility = View.VISIBLE
-                        placeholder.text = "HOST ĐANG NGOẠI TUYẾN\n\nMở ứng dụng Host để kết nối lại."
+                        placeholder.text = "HOST ĐANG NGOẠI TUYẾN\\n\\nController sẽ tự thử lại khi Host online."
+                    } else if (message.contains("error", true) || message.contains("lỗi", true)) {
+                        placeholder.visibility = View.VISIBLE
+                        placeholder.text = "KẾT NỐI BỊ GIÁN ĐOẠN\\n\\nNhấn nút ↻ để thử lại."
                     }
                 }
             }
@@ -275,6 +281,7 @@ class MainActivity : AppCompatActivity() {
             dashboardStatus.text = "Không thể kết nối: ${e.message ?: "lỗi khởi tạo"}"
             remoteStatus.text = dashboardStatus.text
             placeholder.visibility = View.VISIBLE
+            placeholder.text = "KHÔNG KHỞI TẠO ĐƯỢC PHIÊN\\n\\nKiểm tra mạng rồi thử lại."
             disconnect(false)
         }
     }
