@@ -178,6 +178,11 @@ class MainActivity : AppCompatActivity() {
             addView(remoteStatus)
         }
         toolbar.addView(titleBlock, LinearLayout.LayoutParams(0, -2, 1f))
+        toolbar.addView(actionButton("↻", false, 42) {
+            val saved = prefs.getString("credential", null)
+            if (!saved.isNullOrBlank()) connectToHost(saved)
+            else showDashboard()
+        }, LinearLayout.LayoutParams(dp(42), dp(42)))
         toolbar.addView(pill("REMOTE", violet))
         root.addView(toolbar)
 
@@ -249,10 +254,8 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun connectToHost(credential: String) {
-        if (rtc != null) {
-            showRemote()
-            return
-        }
+        // Start a fresh signaling/WebRTC session so reconnect works after a broken socket.
+        disconnect(false)
         showRemote()
         try {
             rtc = ViewerRtc(this, BuildConfig.SIGNALING_URL, credential, renderer, egl!!) { message ->
