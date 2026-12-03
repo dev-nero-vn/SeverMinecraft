@@ -35,6 +35,8 @@ class LinuxSessionService : Service() {
     private lateinit var store: LinuxEnvironmentStore
     private lateinit var runtime: ProotRuntime
     private val activeLabels = ConcurrentHashMap<String, String>()
+    private val stoppingIds = ConcurrentHashMap.newKeySet<String>()
+    @Volatile private var stopAllRequested = false
     @Volatile private var foregroundActive = false
 
     override fun onCreate() {
@@ -56,6 +58,8 @@ class LinuxSessionService : Service() {
                 )
             }
             activeLabels.remove(environmentId)
+            stoppingIds.remove(environmentId)
+            if (runtime.runningCount() == 0) stopAllRequested = false
             sendBroadcast(
                 Intent(ACTION_SESSION_CHANGED)
                     .setPackage(packageName)
@@ -144,6 +148,7 @@ class LinuxSessionService : Service() {
     fun stopEnvironment(environmentId: String) {
         if (runtime.processFor(environmentId) == null) return
         runCatching { store.update(environmentId, EnvironmentState.STOPPING) }
+        stoppingIds.add(environmentId)
         runtime.stop(environmentId)
         refreshForegroundNotification()
     }
@@ -155,22 +160,23 @@ class LinuxSessionService : Service() {
 
     @Synchronized
     fun stopAllSessions() {
+        stopAllRequested = true
         store.list().forEach { environment ->
             if (runtime.processFor(environment.id) != null) {
                 runCatching { store.update(environment.id, EnvironmentState.STOPPING) }
+                stoppingIds.add(environment.id)
                 runtime.stop(environment.id, force = true)
-                runCatching {
-                    store.update(
-                        environment.id,
-                        EnvironmentState.STOPPED,
-                        lastError = "Đã dừng theo yêu cầu người dùng."
-                    )
-                }
             }
         }
-        activeLabels.clear()
-        leaveForeground()
-        stopSelf()
+        if (runtime.runningCount() == 0) {
+            stopAllRequested = false
+            stoppingIds.clear()
+            activeLabels.clear()
+            leaveForeground()
+            stopSelf()
+        } else {
+            refreshForegroundNotification()
+        }
     }
 
     private fun ensureNotificationChannel() {
@@ -189,7 +195,12 @@ class LinuxSessionService : Service() {
 
     private fun buildNotification(): Notification {
         val names = activeEnvironmentNames()
-        val title = if (names.isEmpty()) "PenguOS · Linux supervisor" else "PenguOS · Linux đang chạy"
+        val title = when {
+            stopAllRequested -> "PenguOS · Đang dừng Linux…"
+            stoppingIds.isNotEmpty() -> "PenguOS · Đang dừng phiên"
+            names.isEmpty() -> "PenguOS · Linux supervisor"
+            else -> "PenguOS · Linux đang chạy"
+        }
         val content = if (names.isEmpty()) {
             "Dịch vụ quản lý phiên Linux đang hoạt động."
         } else {
