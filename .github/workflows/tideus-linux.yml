@@ -1,0 +1,55 @@
+name: TIDEUS LINUX · Backend checks
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - tideus-linux-redroid-manager
+    paths:
+      - "TideusLinux/**"
+      - ".github/workflows/tideus-linux.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tideus-linux-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Python checks and source package
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Compile backend
+        run: python -m compileall -q TideusLinux/backend TideusLinux/tests
+
+      - name: Run unit tests
+        working-directory: TideusLinux
+        run: python -m unittest discover -s tests -v
+
+      - name: Validate shell scripts
+        run: |
+          bash -n TideusLinux/run.sh
+          bash -n TideusLinux/scripts/setup-host.sh
+
+      - name: Package web manager source
+        run: |
+          cd TideusLinux
+          zip -qr ../TIDEUS-LINUX-web.zip README.md requirements.txt run.sh backend scripts tests web
+
+      - name: Upload source package
+        uses: actions/upload-artifact@v4
+        with:
+          name: TIDEUS-LINUX-Web
+          path: TIDEUS-LINUX-web.zip
+          if-no-files-found: error
+          retention-days: 14
