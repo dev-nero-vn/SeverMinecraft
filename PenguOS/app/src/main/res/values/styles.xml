@@ -1,0 +1,11 @@
+<resources>
+    <style name="PenguTheme" parent="Theme.AppCompat.Light.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:colorAccent">#24B7F2</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:statusBarColor">#08111B</item>
+        <item name="android:navigationBarColor">#08111B</item>
+        <item name="android:windowActionModeOverlay">true</item>
+        <item name="android:windowBackground">#08111B</item>
+    </style>
+</resources>
