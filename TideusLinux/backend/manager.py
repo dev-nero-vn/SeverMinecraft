@@ -202,9 +202,15 @@ class InstanceManager:
     def _container_status(container_name: str) -> str:
         if shutil.which("docker") is None:
             return "missing"
-        result = _run(["docker", "inspect", "--format", "{{.State.Status}}", container_name])
+        try:
+            result = _run(["docker", "inspect", "--format", "{{.State.Status}}", container_name])
+        except (OSError, subprocess.TimeoutExpired):
+            return "unknown"
         if result.returncode != 0:
-            return "missing"
+            message = result.stdout.lower()
+            if "no such object" in message or "no such container" in message:
+                return "missing"
+            return "unknown"
         status = result.stdout.strip().lower()
         return status if status in {"created", "running", "paused", "restarting", "removing", "exited", "dead"} else "unknown"
 
@@ -348,6 +354,8 @@ class InstanceManager:
         item = self._get(instance_id)
         if not item:
             raise ManagerError("Không tìm thấy máy Android.")
+        if item["status"] == "preparing":
+            raise ManagerError("Máy đang tải Android image. Đợi tạo xong rồi hãy xóa để tránh mất dữ liệu.")
         result = _run(["docker", "rm", "--force", item["container_name"]], timeout=60)
         if result.returncode != 0 and "No such container" not in result.stdout:
             raise ManagerError(result.stdout.strip() or "Không xóa được Android container.")
@@ -366,7 +374,6 @@ class InstanceManager:
             raise ManagerError("Máy đang tải Android image và chuẩn bị dữ liệu. Chờ trạng thái chuyển sang Đang chạy rồi mở máy.")
         if item["status"] == "error":
             raise ManagerError(item["last_error"] or "Máy Android đang có lỗi. Xem thông báo trên thẻ máy.")
-        item = self.start_instance(instance_id)
         host = self.host_summary()
         if not host["adb_ok"]:
             raise ManagerError("Chưa cài Android Platform Tools (adb) trên Linux host.")
@@ -374,6 +381,7 @@ class InstanceManager:
             raise ManagerError("Chưa cài scrcpy trên Linux host.")
         if not host["display_ok"]:
             raise ManagerError("Không tìm thấy phiên đồ họa Wayland/X11. Hãy chạy manager từ terminal trong màn hình Linux.")
+        item = self.start_instance(instance_id)
         self._update(instance_id, progress="Đang kết nối ADB và mở màn hình Android…", last_error="")
         worker = threading.Thread(
             target=self._open_screen,
