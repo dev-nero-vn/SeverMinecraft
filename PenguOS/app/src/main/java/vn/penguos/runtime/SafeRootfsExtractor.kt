@@ -114,9 +114,11 @@ class SafeRootfsExtractor(
                                         require(expanded <= maxExpandedBytes) {
                                             "Rootfs vượt giới hạn giải nén " + (maxExpandedBytes / (1024L * 1024L)) + " MB."
                                         }
-                                        require(output.parentFile?.exists() == true) {
-                                            "Archive thiếu thư mục cha của " + relative
+                                        val parent = output.parentFile ?: root
+                                        require(parent.mkdirs() || parent.isDirectory) {
+                                            "Không tạo được thư mục cha của " + relative
                                         }
+                                        ensureNoSymlinkAncestors(root, parent)
                                         require(!output.exists()) { "File đã tồn tại: " + relative }
                                         output.outputStream().buffered(128 * 1024).use { out ->
                                             copyEntry(tar, out, entry.size)
@@ -245,7 +247,7 @@ class SafeRootfsExtractor(
 
     private fun directoryMode(mode: Int): Int {
         val ownerWrite = if ((mode and 0b010000000) != 0) 0b010000000 else 0
-        return 0b111000000 or 0b000001001 or ownerWrite
+        return 0b111101101 or ownerWrite or (mode and 0b0100000000000)
     }
 
     private fun fileMode(mode: Int): Int {
