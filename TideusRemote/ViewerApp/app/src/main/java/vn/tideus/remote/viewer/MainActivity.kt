@@ -24,6 +24,12 @@ class MainActivity : AppCompatActivity() {
     private lateinit var placeholder: TextView
     private lateinit var dashboard: View
     private lateinit var remoteScreen: View
+    private lateinit var remoteContent: LinearLayout
+    private lateinit var remoteDisplay: FrameLayout
+    private lateinit var fullscreenLayer: FrameLayout
+    private lateinit var fullscreenVideo: FrameLayout
+    private lateinit var fullscreenRail: LinearLayout
+    private var isFullscreen = false
     private var rtc: ViewerRtc? = null
     private var egl: EglBase? = null
     private var downX = 0f
@@ -162,11 +168,14 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun buildRemoteScreen(): View {
+        val screen = FrameLayout(this).apply { setBackgroundColor(canvas) }
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(12), dp(8), dp(12), dp(8))
             setBackgroundColor(canvas)
         }
+        remoteContent = root
+
         val toolbar = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
         toolbar.addView(actionButton("‹", false, 44) { showDashboard() }, LinearLayout.LayoutParams(dp(44), dp(42)))
         val titleBlock = LinearLayout(this).apply {
@@ -191,21 +200,25 @@ class MainActivity : AppCompatActivity() {
             setPadding(dp(2), dp(8), dp(2), dp(8))
             addView(label("MÀN HÌNH THIẾT BỊ", 10f, muted, true), LinearLayout.LayoutParams(0, -2, 1f))
             addView(pill("WEBRTC", Color.rgb(54, 163, 135)))
+            addView(actionButton("⛶", false, 36) { enterFullscreen() },
+                LinearLayout.LayoutParams(dp(48), dp(36)).apply { marginStart = dp(7) })
         }
         root.addView(displayLabel)
-        val display = FrameLayout(this).apply {
+
+        remoteDisplay = FrameLayout(this).apply {
             background = rounded(Color.BLACK, 18, Color.rgb(40, 53, 76))
             clipToOutline = true
         }
-        display.addView(renderer, FrameLayout.LayoutParams(-1, -1))
+        remoteDisplay.addView(renderer, FrameLayout.LayoutParams(-1, -1))
         placeholder = TextView(this).apply {
             text = "ĐANG CHỜ HÌNH ẢNH HOST\n\nMở Host và bật chia sẻ màn hình để bắt đầu."
-            textSize = 12f; gravity = Gravity.CENTER
+            textSize = 12f
+            gravity = Gravity.CENTER
             setTextColor(Color.rgb(147, 161, 186))
             setLineSpacing(dp(4).toFloat(), 1f)
         }
-        display.addView(placeholder, FrameLayout.LayoutParams(-1, -1))
-        root.addView(display, LinearLayout.LayoutParams(-1, 0, 1f).apply {
+        remoteDisplay.addView(placeholder, FrameLayout.LayoutParams(-1, -1))
+        root.addView(remoteDisplay, LinearLayout.LayoutParams(-1, 0, 1f).apply {
             bottomMargin = dp(8)
         })
 
@@ -229,9 +242,7 @@ class MainActivity : AppCompatActivity() {
         audio.addView(slimControl("◖", "Tắt tiếng") { rtc?.sendSystemAction("mute") }, LinearLayout.LayoutParams(0, dp(42), 1f))
         root.addView(audio)
 
-        val power = LinearLayout(this).apply {
-            gravity = Gravity.CENTER
-        }
+        val power = LinearLayout(this).apply { gravity = Gravity.CENTER }
         power.addView(slimControl("⏻", "Nguồn") { rtc?.sendSystemAction("power_menu") }, LinearLayout.LayoutParams(0, dp(42), 1f))
         power.addView(slimControl("☾", "Tắt màn hình") { rtc?.sendSystemAction("screen_off") }, LinearLayout.LayoutParams(0, dp(42), 1f))
         power.addView(slimControl("◉", "Đánh thức") { rtc?.sendSystemAction("screen_on") }, LinearLayout.LayoutParams(0, dp(42), 1f))
@@ -240,7 +251,52 @@ class MainActivity : AppCompatActivity() {
             gravity = Gravity.CENTER
             setPadding(0, dp(3), 0, 0)
         })
-        return root
+
+        fullscreenLayer = FrameLayout(this).apply {
+            setBackgroundColor(Color.BLACK)
+            visibility = View.GONE
+        }
+        val fullscreenLayout = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setBackgroundColor(Color.BLACK)
+        }
+        fullscreenRail = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(dp(3), dp(10), dp(3), dp(10))
+            background = rounded(Color.rgb(17, 25, 40), 14, Color.rgb(50, 64, 88))
+        }
+        fullscreenRail.addView(simpleTile("‹", "BACK") {
+            rtc?.sendSystemAction("back")
+        }, LinearLayout.LayoutParams(-1, dp(64)))
+        fullscreenRail.addView(simpleTile("⌂", "HOME") {
+            rtc?.sendSystemAction("home")
+        }, LinearLayout.LayoutParams(-1, dp(64)))
+        fullscreenRail.addView(simpleTile("▢", "RECENT") {
+            rtc?.sendSystemAction("recents")
+        }, LinearLayout.LayoutParams(-1, dp(64)))
+        fullscreenRail.addView(View(this).apply {
+            setBackgroundColor(Color.rgb(55, 68, 91))
+        }, LinearLayout.LayoutParams(-1, dp(1)).apply {
+            topMargin = dp(6)
+            bottomMargin = dp(6)
+        })
+        fullscreenRail.addView(simpleTile("↙", "KHÔI PHỤC") {
+            restoreRemoteLayout()
+        }, LinearLayout.LayoutParams(-1, dp(68)))
+
+        fullscreenVideo = FrameLayout(this).apply { setBackgroundColor(Color.BLACK) }
+        fullscreenLayout.addView(fullscreenRail, LinearLayout.LayoutParams(dp(68), -1).apply {
+            marginStart = dp(5)
+            marginEnd = dp(7)
+            topMargin = dp(12)
+            bottomMargin = dp(12)
+        })
+        fullscreenLayout.addView(fullscreenVideo, LinearLayout.LayoutParams(0, -1, 1f))
+        fullscreenLayer.addView(fullscreenLayout, FrameLayout.LayoutParams(-1, -1))
+        screen.addView(root, FrameLayout.LayoutParams(-1, -1))
+        screen.addView(fullscreenLayer, FrameLayout.LayoutParams(-1, -1))
+        return screen
     }
 
     private fun saveAndConnect() {
@@ -346,8 +402,45 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showDashboard() {
+        if (isFullscreen) restoreRemoteLayout()
         dashboard.visibility = View.VISIBLE
         remoteScreen.visibility = View.GONE
+    }
+
+    private fun enterFullscreen() {
+        if (isFullscreen) return
+        remoteDisplay.removeView(renderer)
+        remoteDisplay.removeView(placeholder)
+        fullscreenVideo.addView(renderer, FrameLayout.LayoutParams(-1, -1))
+        fullscreenVideo.addView(placeholder, FrameLayout.LayoutParams(-1, -1))
+        remoteContent.visibility = View.GONE
+        fullscreenLayer.visibility = View.VISIBLE
+        isFullscreen = true
+
+        window.statusBarColor = Color.TRANSPARENT
+        window.navigationBarColor = Color.TRANSPARENT
+        window.decorView.systemUiVisibility =
+            View.SYSTEM_UI_FLAG_FULLSCREEN or
+            View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
+            View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or
+            View.SYSTEM_UI_FLAG_LAYOUT_STABLE or
+            View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
+            View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+    }
+
+    private fun restoreRemoteLayout() {
+        if (!isFullscreen) return
+        fullscreenVideo.removeView(renderer)
+        fullscreenVideo.removeView(placeholder)
+        remoteDisplay.addView(renderer, FrameLayout.LayoutParams(-1, -1))
+        remoteDisplay.addView(placeholder, FrameLayout.LayoutParams(-1, -1))
+        fullscreenLayer.visibility = View.GONE
+        remoteContent.visibility = View.VISIBLE
+        isFullscreen = false
+
+        window.statusBarColor = canvas
+        window.navigationBarColor = canvas
+        window.decorView.systemUiVisibility = 0
     }
 
     private fun showRemote() {
@@ -437,7 +530,13 @@ class MainActivity : AppCompatActivity() {
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density + 0.5f).toInt()
 
+    @Deprecated("Deprecated in Android")
+    override fun onBackPressed() {
+        if (isFullscreen) restoreRemoteLayout() else super.onBackPressed()
+    }
+
     override fun onDestroy() {
+        if (isFullscreen) restoreRemoteLayout()
         disconnect(false)
         try { renderer.release() } catch (_: Exception) {}
         try { egl?.release() } catch (_: Exception) {}
