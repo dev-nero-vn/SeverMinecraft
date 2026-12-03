@@ -6,7 +6,7 @@ Hai ứng dụng Android:
 
 ## Ghép thiết bị
 1. Signaling server đã được triển khai trên Render tại `https://tideus-remote-signaling.onrender.com` (WebSocket dùng `wss://tideus-remote-signaling.onrender.com`). Endpoint `/health` trả `ok: true`.
-2. Host tạo ID và Token ngẫu nhiên, lưu tại thiết bị và hiển thị để sao chép.
+2. Host tạo ID và Token ngẫu nhiên, lưu tại thiết bị và hiển thị để sao chép. **Giữ kín cả hai**: ID hoặc Token đều có thể dùng để gửi yêu cầu ghép thiết bị.
 3. Controller nhập **một trong hai** (ID hoặc Token) một lần. Ứng dụng lưu thông tin ghép trên máy và tự dùng lại ở những lần mở sau.
 4. Host cần bật chia sẻ màn hình, cho phép Trợ năng và giữ dịch vụ nền hoạt động.
 5. Chạm/kéo trong màn hình truyền trực tiếp; các nút Back/Home/Recent, bàn phím văn bản, âm lượng và nguồn gửi lệnh tới Host.
@@ -24,4 +24,4 @@ Hai ứng dụng Android:
 - Cả hai ứng dụng dùng URL máy chủ đặt trong `SIGNALING_URL` ở hai module Android.
 
 ## Build
-GitHub Actions workflow `.github/workflows/tideus-remote-apk.yml` tạo hai APK debug trong artifact `TideusRemote-Android-APKs`. Bản 1.0.1 tăng versionCode để cập nhật từ bản 1.0.0. Build thành công xác nhận biên dịch; cần kiểm tra trên điện thoại Android thật để xác nhận truyền màn hình, chạm/vuốt và quyền Trợ năng trên Vivo 1718 và Galaxy A07.
+GitHub Actions workflow `.github/workflows/tideus-remote-apk.yml` tạo hai APK debug trong artifact `TideusRemote-Android-APKs`. Bản 1.0.2 tinh chỉnh tỷ lệ khung hình cho Vivo 720×1440 và giữ trang tổng quan Controller hiển thị trong lúc tự khôi phục kết nối. Bản 1.0.1 tăng versionCode để cập nhật từ bản 1.0.0. Build thành công xác nhận biên dịch; cần kiểm tra trên điện thoại Android thật để xác nhận truyền màn hình, chạm/vuốt và quyền Trợ năng trên Vivo 1718 và Galaxy A07.
