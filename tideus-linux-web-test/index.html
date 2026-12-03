@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0b111b">
+<title>TIDEUS LINUX — Web Test Lab</title>
+<style>
+:root{--bg:#0b111b;--panel:#121e2d;--panel2:#17263a;--line:#293b50;--text:#edf4fb;--muted:#93a6bc;--mint:#79e1b9;--blue:#84bdff;--purple:#b9a4ff;--amber:#f2c77e;--red:#ff9298;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-size:14px}.ribbon{height:27px;display:flex;align-items:center;justify-content:center;gap:8px;background:#283421;color:#dcebb5;font-size:9px;font-weight:800;letter-spacing:.15em}.dot{width:7px;height:7px;border-radius:50%;background:var(--mint);display:inline-block;box-shadow:0 0 0 4px #79e1b91a}
+.shell{display:flex;min-height:calc(100vh - 27px)}aside{width:238px;flex:0 0 238px;padding:22px 14px;background:#0e1724;border-right:1px solid #1e2d40;display:flex;flex-direction:column}.brand{display:flex;align-items:center;gap:10px;padding:0 8px 23px}.brandmark{width:38px;height:38px;display:grid;place-items:center;border-radius:12px;background:linear-gradient(145deg,#8bf0c9,#4aab9c);color:#0b241d;font-weight:950;font-size:22px}.brand b{display:block;letter-spacing:.17em;font-size:14px}.brand small{display:block;color:#8399af;letter-spacing:.2em;font-size:9px;margin-top:3px}.workspace{border:1px solid var(--line);background:#142235;padding:10px;border-radius:11px;display:flex;gap:9px;align-items:center;margin-bottom:23px}.avatar{width:30px;height:30px;border-radius:9px;background:#375947;color:#e1fff1;display:grid;place-items:center;font-weight:800}.workspace b,.profile b{font-size:11px;display:block}.workspace small,.profile small{font-size:9px;color:var(--muted)}.navlabel{padding:0 10px 9px;color:#6d8198;font-size:9px;letter-spacing:.17em;font-weight:800}.nav{display:grid;gap:4px}.nav button{border:0;border-radius:8px;background:transparent;color:#9aacc0;padding:11px 10px;text-align:left;display:flex;align-items:center;gap:11px;font:600 11px inherit;cursor:pointer}.nav button span{width:18px;text-align:center;font-size:15px}.nav button.active{color:#eafff7;background:#79e1b917;box-shadow:inset 2px 0 var(--mint)}.nav button.active span{color:var(--mint)}.nav button:hover{background:#17273a}.nav .new{margin-left:auto;font-size:8px;color:#d6c8ff;background:#3b3154;padding:3px 5px;border-radius:5px}.bottom{margin-top:auto}.connector{border:1px solid #27384c;background:#121f2e;border-radius:10px;padding:11px;display:flex;align-items:center;gap:9px;margin:18px 0}.connector .cloud{font-size:19px;color:var(--blue)}.connector b{font-size:10px;display:block}.connector small{font-size:9px;color:var(--muted)}.connector .status{margin-left:auto;color:#77899c}.profile{padding:13px 3px 0;border-top:1px solid #1e2d40;display:flex;gap:9px;align-items:center}.profile .avatar{width:27px;height:27px}.profile small{display:block}
+main{min-width:0;flex:1;padding:0 30px 18px}.topbar{height:66px;border-bottom:1px solid #1e2d40;display:flex;align-items:center;justify-content:space-between;margin-bottom:27px}.crumb{font-size:10px;color:#7f93a9}.crumb b{padding:0 9px;color:#40536a}.crumb strong{color:#e3edf7}.topright{display:flex;align-items:center;gap:12px}.env{display:flex;align-items:center;gap:7px;border:1px solid #345644;background:#1b342b;color:#bde9d1;padding:7px 9px;border-radius:7px;font-size:9px;font-weight:800;letter-spacing:.08em}.round{width:30px;height:30px;border-radius:9px;border:1px solid var(--line);color:#cad8e6;background:#142235;cursor:pointer}.view{display:none}.view.active{display:block;animation:fade .2s ease}@keyframes fade{from{opacity:.4;transform:translateY(4px)}to{opacity:1;transform:none}}
+.heading{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin-bottom:22px}.eyebrow{margin:0 0 7px;color:#81a0b4;font-size:9px;letter-spacing:.17em;font-weight:800}.heading h1{font-size:25px;letter-spacing:-.04em;margin:0 0 6px}.muted{color:var(--muted);font-size:11px;line-height:1.7;margin:0}.buttons{display:flex;gap:8px}.btn{border:1px solid transparent;border-radius:9px;padding:10px 13px;font:700 10px inherit;cursor:pointer;transition:.15s}.btn:hover{filter:brightness(1.12);transform:translateY(-1px)}.primary{background:linear-gradient(130deg,#8cf0c8,#61c4a9);color:#09261e;box-shadow:0 7px 20px #58bd9e20}.secondary{background:#17263a;border-color:#2b4058;color:#dce8f4}.notice{display:flex;gap:11px;align-items:flex-start;border:1px solid #3b614e;background:linear-gradient(100deg,#1d342e,#142233);border-radius:11px;padding:12px 14px;margin:0 0 20px}.notice>span{font-size:16px;color:var(--mint)}.notice b{font-size:10px}.notice p{font-size:10px;color:#afc0cd;line-height:1.5;margin:3px 0 0}.notice button{margin-left:auto;border:0;background:none;color:#91a6bb;font-size:18px;cursor:pointer}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:27px}.stat,.panel,.machine{background:linear-gradient(145deg,#142131,#101b29);border:1px solid #27394e;border-radius:12px}.stat{padding:14px}.stathead{display:flex;justify-content:space-between;color:#9db0c3;font-size:10px}.staticon{width:27px;height:27px;border-radius:8px;display:grid;place-items:center}.purple{background:#332d4d;color:var(--purple)}.green{background:#1e3f35;color:var(--mint)}.blue{background:#1e354e;color:var(--blue)}.amber{background:#453723;color:var(--amber)}.statvalue{font-size:26px;font-weight:800;margin:9px 0 3px;letter-spacing:-.04em}.statfoot{color:#8295aa;font-size:9px}
+.sectionhead{display:flex;justify-content:space-between;align-items:center;gap:15px;margin:0 0 12px}.sectionhead h2,.panel h2{font-size:13px;margin:0 0 4px}.sectionhead p{font-size:10px;color:var(--muted);margin:0}.linkbtn{border:0;background:none;color:var(--mint);font-size:10px;font-weight:800;cursor:pointer}
+.machinegrid,.machinelist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.machine{padding:15px;min-width:0}.machinetop{display:flex;align-items:center;gap:10px}.osicon{height:36px;width:36px;display:grid;place-items:center;background:linear-gradient(135deg,#3d5572,#25394e);border-radius:10px;font-size:17px}.machinename{font-weight:800;font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.machinesub{font-size:9px;color:#8ca0b5;margin-top:4px}.pill{margin-left:auto;white-space:nowrap;border-radius:6px;padding:5px 7px;font-size:8px;font-weight:800}.p-muted{color:#b2c0ce;background:#26364a}.p-ok{color:#a8f1d0;background:#1c4034}.p-warn{color:#f4d99d;background:#45371e}.metrics{display:flex;gap:17px;border-top:1px solid #26384c;border-bottom:1px solid #26384c;padding:10px 0;margin:13px 0}.metric{font-size:9px;color:#8498ae}.metric b{display:block;color:#d8e4ef;font-size:10px;margin-top:4px}.actions{display:flex;gap:6px}.actions .btn{flex:1;padding:7px 6px;font-size:9px}.progress{height:5px;background:#2a3a4e;border-radius:8px;overflow:hidden;margin:8px 0 5px}.progress i{height:100%;display:block;background:linear-gradient(90deg,#64b4cf,#7be5ba);border-radius:8px;transition:width .2s}.micro{color:#8296ab;font-size:9px}
+.lower{display:grid;grid-template-columns:1.2fr 1fr;gap:12px;margin-top:14px}.panel{padding:16px}.panelhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}.panelhead h2{font-size:13px;margin:0}.job{padding:11px 0;border-top:1px solid #27384b}.job:first-child{border-top:0}.jobrow{display:flex;justify-content:space-between;gap:10px;font-size:10px}.jobtitle{font-weight:700}.percent{color:var(--mint);font-variant-numeric:tabular-nums}.jobmeta{font-size:9px;color:#8195ab;margin-top:4px}.quickapps{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}.quickapp{border:1px solid #2b4055;border-radius:9px;background:#17263a;color:#dce8f4;padding:10px 4px;display:grid;justify-items:center;gap:6px;cursor:pointer}.quickapp b{font-size:9px}.appicon{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;font-weight:900;font-size:16px}.chrome{background:conic-gradient(#ebc94b 0 120deg,#52b581 120deg 240deg,#e66f6c 240deg);border:4px solid #edf2e9;color:#243a31}.coccoc{background:#235d43;color:#9af1b8}.android{background:#245044;color:#8ceac1}.files{background:#38516f;color:#add6ff}.terminal{background:#273a4a;color:#91e7c7;font-size:12px}.settings{background:#4a3c60;color:#d8c9ff}
+.rows{display:flex;gap:8px;flex-wrap:wrap;margin:-5px 0 17px}.chip{background:#152438;border:1px solid #2b4057;color:#a7b8c9;border-radius:7px;padding:7px 10px;font-size:9px}.chip.active{color:#b5f0d4;background:#1b392f;border-color:#3e7059}
+.androidhero{border:1px solid #315449;border-radius:14px;background:radial-gradient(circle at 80% 45%,#2d715b55,transparent 31%),linear-gradient(105deg,#15302e,#15253a);padding:23px 26px;display:flex;justify-content:space-between;align-items:center;min-height:235px;margin-bottom:13px}.androidhero h2{font-size:22px;margin:0 0 8px}.androidhero p{max-width:490px;color:#aec4ce;font-size:11px;line-height:1.7}.androidsymbol{width:42px;height:42px;border-radius:12px;background:#245144;color:#9af0c9;display:grid;place-items:center;font-size:24px;margin-bottom:13px}.steps{display:flex;gap:8px;flex-wrap:wrap;margin-top:15px}.steps span{background:#21433b;color:#c2e8d9;border-radius:7px;padding:7px 9px;font-size:9px}.phone{width:120px;height:190px;margin-right:30px;border:5px solid #3a515a;border-radius:21px;background:linear-gradient(160deg,#287361,#19354c);display:flex;flex-direction:column;align-items:center;padding:23px 5px 8px;box-shadow:0 15px 32px #06110e}.phone b{font-size:11px;margin-top:9px}.phone small{font-size:7px;color:#c0d9d7}.robot{width:48px;height:48px;display:grid;place-items:center;background:#80e5bb;color:#124635;border-radius:15px;font-size:31px;margin-top:30px}.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.detail{display:flex;justify-content:space-between;gap:14px;padding:11px 0;border-bottom:1px solid #29394b;font-size:10px;color:#94a7bb}.detail b{text-align:right;color:#e1eaf4}
+.empty{min-height:160px;display:grid;place-items:center;text-align:center;padding:18px}.empty strong{font-size:11px}.empty p{max-width:270px;color:var(--muted);font-size:10px;line-height:1.6}.catalog{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px;margin-bottom:15px}.apptile{display:flex;align-items:center;gap:10px;padding:13px;border:1px solid #2b3d52;border-radius:11px;background:#142132}.apptile strong{display:block;font-size:10px}.apptile small{display:block;color:#8fa2b6;font-size:9px;line-height:1.45;margin-top:4px}.storagehero{display:flex;align-items:center;justify-content:space-between;gap:25px;margin-bottom:13px}.bigdisk{font-size:46px;font-weight:850;letter-spacing:-.06em;margin:7px 0}.bigdisk small{font-size:16px;color:var(--mint)}.diskart{width:140px;height:140px;flex:0 0 140px;border-radius:50%;background:conic-gradient(#3f7b79,#263d55,#4c5b75,#3f7b79);display:grid;place-items:center}.diskinner{width:110px;height:110px;border-radius:50%;display:grid;place-items:center;text-align:center;background:#142437;font-size:21px;font-weight:800}.diskinner small{display:block;color:var(--mint);font-size:9px}
+.settingsgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.choice{display:flex;align-items:center;gap:10px;padding:13px 0;border-bottom:1px solid #2a3a4d}.choice input{accent-color:var(--mint)}.choice span{display:grid;gap:3px}.choice b{font-size:10px}.choice small{color:var(--muted);font-size:9px}.choice em{margin-left:auto;color:#b6f1d6;font-style:normal;font-size:8px;background:#224637;border-radius:5px;padding:4px 6px}
+footer{display:flex;justify-content:space-between;gap:12px;margin-top:32px;padding:14px 0;border-top:1px solid #1f2e41;color:#63778c;font-size:9px}
+.modalbg{position:fixed;inset:0;background:#030811ce;backdrop-filter:blur(7px);display:grid;place-items:center;padding:18px;z-index:20}.modalbg[hidden]{display:none}.modal{width:min(830px,100%);background:#121e2d;border:1px solid #3a5068;border-radius:15px;overflow:hidden;box-shadow:0 25px 80px #0009}.modalhead,.modalfoot{padding:14px 18px;display:flex;justify-content:space-between;align-items:center}.modalhead h2{font-size:15px;margin:0}.desktop{height:390px;background:radial-gradient(circle at 55% 20%,#34716f,#1d3551 50%,#121c34);position:relative}.deskbar{height:27px;background:#091321b8;padding:7px 12px;display:flex;justify-content:space-between;font-size:9px;color:#e2ecf7}.deskicons{display:grid;grid-template-columns:repeat(2,100px);gap:12px;padding:18px}.deskicons button{border:1px solid transparent;background:#10203955;color:white;border-radius:9px;display:grid;justify-items:center;gap:6px;padding:9px 3px;font-size:9px;cursor:pointer}.deskicons button:hover{background:#ffffff18;border-color:#ffffff36}.dock{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);display:flex;gap:9px;padding:8px 12px;border:1px solid #ffffff30;background:#071322b8;border-radius:12px}.toastbox{position:fixed;bottom:18px;right:18px;display:grid;gap:7px;z-index:30}.toast{padding:11px 13px;border:1px solid #3b576e;background:#1a2a3d;border-radius:9px;box-shadow:0 15px 30px #0006;font-size:10px;max-width:320px}.toast b{color:var(--mint)}
+@media(max-width:1050px){aside{width:210px;flex-basis:210px}main{padding:0 20px 16px}.stats{grid-template-columns:repeat(2,1fr)}}@media(max-width:760px){aside{width:62px;flex-basis:62px;padding:16px 7px}.brand{padding:0 5px 21px}.brand>span:last-child,.workspace,.navlabel,.bottom .connector div,.bottom .connector .status,.profile div{display:none}.nav button{justify-content:center;padding:12px 2px;font-size:0}.nav button span{font-size:16px}.bottom .connector,.profile{justify-content:center;padding:8px 0}.main{padding:0 13px 13px}.topbar{height:57px;margin-bottom:20px}.env{font-size:8px}.heading{align-items:flex-start;flex-direction:column}.buttons{width:100%}.buttons .btn{flex:1}.heading h1{font-size:22px}.machinegrid,.machinelist,.lower,.two,.settingsgrid{grid-template-columns:1fr}.catalog{grid-template-columns:repeat(2,1fr)}.androidhero{padding:17px}.phone{margin-right:0;transform:scale(.85)}footer{flex-direction:column}}@media(max-width:430px){.app-shell{min-width:350px}.main{padding-left:10px;padding-right:10px}.env{letter-spacing:0}.stats{gap:7px}.stat{padding:11px}.statvalue{font-size:23px}.catalog{grid-template-columns:1fr}.phone{display:none}.desktop{height:330px}}
+</style>
+</head>
+<body>
+<div class="ribbon"><span class="dot"></span> WEB TEST LAB · DEMO MODE · CHƯA KẾT NỐI LINUX HOST THẬT</div>
+<div class="shell">
+<aside>
+  <div class="brand"><span class="brandmark">T</span><span><b>TIDEUS</b><small>LINUX CLOUD</small></span></div>
+  <div class="workspace"><span class="avatar">TL</span><span><b>My workspace</b><small>Web preview</small></span><span style="margin-left:auto;color:#8ea2b7">⌄</span></div>
+  <div class="navlabel">WORKSPACE</div>
+  <nav class="nav">
+    <button class="active" data-view="dashboard"><span>◫</span>Tổng quan</button>
+    <button data-view="machines"><span>▣</span>Máy Linux <b id="nav-count" style="margin-left:auto;font-size:9px;color:#b6c6d6">1</b></button>
+    <button data-view="android"><span>▤</span>Android / Waydroid <i class="new">NEW</i></button>
+    <button data-view="apps"><span>▦</span>Ứng dụng</button>
+    <button data-view="storage"><span>◩</span>Ổ lưu trữ</button>
+  </nav>
+  <div class="navlabel" style="margin-top:24px">MANAGEMENT</div>
+  <nav class="nav"><button data-view="activity"><span>◷</span>Tiến trình</button><button data-view="settings"><span>⚙</span>Cài đặt</button></nav>
+  <div class="bottom"><div class="connector"><span class="cloud">☁</span><div><b>Cloud connector</b><small>Chưa kết nối</small></div><span class="status">●</span></div><div class="profile"><span class="avatar">T</span><div><b>Tideus</b><small>Local preview</small></div></div></div>
+</aside>
+<main>
+<header class="topbar"><div class="crumb">Workspace <b>/</b> <strong id="crumb">Tổng quan</strong></div><div class="topright"><span class="env"><span class="dot"></span> TEST ENVIRONMENT</span><button class="round" id="help">?</button><span class="avatar">T</span></div></header>
+
+<section class="view active" id="view-dashboard">
+  <div class="heading"><div><p class="eyebrow">CONTROL CENTER / OVERVIEW</p><h1>Không gian Linux của bạn</h1><p class="muted">Quản lý máy Linux, Android và dung lượng Cloud trong một nơi.</p></div><div class="buttons"><button class="btn secondary" id="refresh">↻ Làm mới</button><button class="btn primary" id="create-top">＋ Tạo máy Linux</button></div></div>
+  <div class="notice" id="notice"><span>ⓘ</span><div><b>Đang ở chế độ thử giao diện</b><p>Tác vụ tạo, bật/tắt và nhân bản đang mô phỏng trên trình duyệt. Chưa có Cloud VM hoặc ổ đĩa thật được cấp phát.</p></div><button id="hide-notice">×</button></div>
+  <div class="stats">
+    <article class="stat"><div class="stathead">Máy Linux <span class="staticon purple">▣</span></div><div class="statvalue" id="stat-machines">1</div><div class="statfoot">Instance trong bản thử nghiệm</div></article>
+    <article class="stat"><div class="stathead">Đang chạy <span class="staticon green">↗</span></div><div class="statvalue" id="stat-running">0</div><div class="statfoot">Trạng thái mô phỏng</div></article>
+    <article class="stat"><div class="stathead">Phiên Android <span class="staticon blue">▤</span></div><div class="statvalue">0</div><div class="statfoot">Waydroid chưa kết nối</div></article>
+    <article class="stat"><div class="stathead">Ổ Cloud mục tiêu <span class="staticon amber">◩</span></div><div class="statvalue">500<span style="font-size:11px;color:#b8c8d8"> GB+</span></div><div class="statfoot">Chưa cấp phát thật</div></article>
+  </div>
+  <div class="sectionhead"><div><h2>Máy Linux của tôi</h2><p>Thử tạo mới, bật/tắt và nhân bản cấu hình.</p></div><button class="linkbtn" data-go="machines">Xem tất cả →</button></div>
+  <div class="machinegrid" id="home-machines"></div>
+  <div class="lower">
+    <section class="panel"><div class="panelhead"><h2>Tiến trình gần đây</h2><button class="linkbtn" data-go="activity">Nhật ký →</button></div><div id="home-jobs"></div></section>
+    <section class="panel"><div class="panelhead"><h2>Khởi chạy nhanh</h2></div><div class="quickapps">
+      <button class="quickapp" data-app="chrome"><span class="appicon chrome">◉</span><b>Chrome</b></button>
+      <button class="quickapp" data-app="coccoc"><span class="appicon coccoc">C</span><b>Cốc Cốc</b></button>
+      <button class="quickapp" data-app="android"><span class="appicon android">◇</span><b>Android</b></button>
+      <button class="quickapp" data-app="files"><span class="appicon files">▰</span><b>Files</b></button>
+      <button class="quickapp" data-app="settings"><span class="appicon settings">⚙</span><b>Cài đặt</b></button>
+      <button class="quickapp" data-app="terminal"><span class="appicon terminal">>_</span><b>Terminal</b></button>
+    </div></section>
+  </div>
+</section>
+
+<section class="view" id="view-machines">
+  <div class="heading"><div><p class="eyebrow">COMPUTE / INSTANCES</p><h1>Máy Linux</h1><p class="muted">Mỗi instance có cấu hình và trạng thái riêng.</p></div><button class="btn primary" id="create">＋ Tạo máy Linux</button></div>
+  <div class="rows"><span class="chip active">Tất cả máy</span><span class="chip">Ubuntu 24.04</span><span class="chip">Demo instances</span><span class="pill p-warn">Mô phỏng trên trình duyệt</span></div>
+  <div class="machinelist" id="all-machines"></div>
+</section>
+
+<section class="view" id="view-android">
+  <div class="heading"><div><p class="eyebrow">ANDROID CONTAINER / WAYDROID</p><h1>Android trên Linux</h1><p class="muted">Waydroid chạy trong phiên Linux Cloud, không cài trực tiếp vào APK điều khiển.</p></div><span class="pill p-warn">Chờ Linux host</span></div>
+  <div class="androidhero"><div><span class="androidsymbol">◇</span><p class="eyebrow">WAYDROID IN LINUX</p><h2>Một desktop. Hai môi trường.</h2><p>Android chạy trong container Linux. Máy chủ cần kernel hỗ trợ Binder/BinderFS, phiên Wayland và phần cứng đồ họa phù hợp.</p><div class="steps"><span>1 · Linux host</span><span>2 · Wayland</span><span>3 · Waydroid</span></div></div><div class="phone"><div style="font-size:7px">09:41</div><span class="robot">◇</span><b>Android</b><small>Waydroid session preview</small></div></div>
+  <div class="two">
+    <article class="panel"><h2>Trạng thái Waydroid</h2><div class="detail"><span>Source</span><b>Waydroid 1.6.3</b></div><div class="detail"><span>Android image</span><b>Chưa khởi tạo</b></div><div class="detail"><span>Binder/BinderFS</span><b style="color:var(--amber)">Chưa kiểm tra</b></div><div class="detail"><span>Wayland compositor</span><b>Chưa có host</b></div><p class="muted" style="margin-top:12px">Gói source nằm trong GitHub repository, không phải Android APK hoặc Android system image.</p></article>
+    <article class="panel"><h2>Ứng dụng Android</h2><div class="empty"><div><strong>Chưa có ứng dụng cài đặt</strong><p>Ở bản thật, bạn có thể cài, mở và gỡ APK ngay trong Waydroid desktop.</p><button class="btn secondary" id="choose-apk">Chọn APK để thử giao diện</button><input id="apk" type="file" accept=".apk" hidden></div></div></article>
+  </div>
+</section>
+
+<section class="view" id="view-apps">
+  <div class="heading"><div><p class="eyebrow">LINUX DESKTOP / APPLICATIONS</p><h1>Ứng dụng</h1><p class="muted">Launcher dự kiến trong desktop Linux.</p></div></div>
+  <div class="catalog" id="catalog"></div>
+  <div class="notice"><span>ⓘ</span><div><b>Khả năng tương thích</b><p>Chrome có bản Linux. Cốc Cốc cần chọn gói phù hợp distro. Waydroid chạy APK Android tương thích. BlueStacks và LDPlayer là phần mềm Windows, không cài trực tiếp vào Linux.</p></div></div>
+</section>
+
+<section class="view" id="view-storage">
+  <div class="heading"><div><p class="eyebrow">PERSISTENT VOLUME / STORAGE</p><h1>Ổ lưu trữ Cloud</h1><p class="muted">Dữ liệu nằm trên máy chủ, không tải toàn bộ về điện thoại.</p></div><span class="pill p-warn">Chưa cấp phát</span></div>
+  <div class="panel storagehero"><div><p class="eyebrow">VIRTUAL DISK TARGET</p><div class="bigdisk">500 <small>GB+</small></div><p class="muted">Dung lượng logic đề xuất · có thể tăng lên 1TB+</p><div class="progress" style="max-width:440px"><i style="width:0%"></i></div><p class="micro">Đã dùng: chưa có dữ liệu thật · Đã cấp phát: 0 GB</p></div><div class="diskart"><div class="diskinner">500<br><small>GB+</small></div></div></div>
+  <div class="two"><article class="panel"><h2>Thiết kế lưu trữ</h2><div class="detail"><span>Định dạng</span><b>QCOW2 / sparse volume</b></div><div class="detail"><span>Vị trí</span><b>Linux Cloud host</b></div><div class="detail"><span>Mở rộng</span><b>Đặt giới hạn 500GB+</b></div><div class="detail"><span>Sao lưu</span><b>Snapshot / backup</b></div></article><article class="panel"><h2>Lưu ý dung lượng</h2><p class="muted">500GB là giới hạn logic, không phải dung lượng miễn phí. Máy chủ phải có SSD vật lý đủ chỗ; dữ liệu ghi vào mới tiêu thụ dung lượng thật. Bản web này chưa tạo ổ đĩa thực.</p></article></div>
+</section>
+
+<section class="view" id="view-activity">
+  <div class="heading"><div><p class="eyebrow">TASKS / ACTIVITY</p><h1>Tiến trình</h1><p class="muted">Theo dõi tác vụ, trạng thái và phần trăm hoàn thành.</p></div><button class="btn secondary" id="clear-jobs">Xóa nhật ký</button></div>
+  <div class="panel"><div class="panelhead"><h2>Tác vụ gần đây</h2><span class="pill p-warn">Progress demo</span></div><div id="all-jobs"></div></div>
+</section>
+
+<section class="view" id="view-settings">
+  <div class="heading"><div><p class="eyebrow">PREFERENCES / PERFORMANCE</p><h1>Cài đặt</h1><p class="muted">Cấu hình mục tiêu cho máy Linux Cloud.</p></div></div>
+  <div class="settingsgrid">
+    <section class="panel"><h2>Hiệu năng</h2><p class="muted">Tài nguyên thật sẽ phụ thuộc nhà cung cấp Cloud.</p>
+      <label class="choice"><input type="radio" name="perf" value="balanced" checked><span><b>Cân bằng</b><small>4 vCPU · 8GB RAM · SSD</small></span><em>Đề xuất</em></label>
+      <label class="choice"><input type="radio" name="perf" value="high"><span><b>Hiệu năng cao</b><small>8 vCPU · 16GB RAM · GPU nếu có</small></span></label>
+      <div class="detail"><span>Ổ đĩa logic</span><b>500GB+</b></div>
+    </section>
+    <section class="panel"><h2>Phiên & giao diện</h2><div class="detail"><span>Theme</span><b>Dark · TIDEUS</b></div><div class="detail"><span>Nhớ workspace</span><b>Bật · trình duyệt này</b></div><div class="detail"><span>Tự kết nối khi mở</span><b>Chờ tài khoản/server</b></div><button class="btn secondary" id="reset" style="width:100%;margin-top:15px">Đặt lại dữ liệu demo</button></section>
+  </div>
+</section>
+<footer><span>TIDEUS LINUX · WEB TEST LAB</span><span>Preview 0.1 · Chưa phải Cloud Linux thật</span></footer>
+</main></div>
+<div class="modalbg" id="modal" hidden><section class="modal"><div class="modalhead"><div><p class="eyebrow">TIDEUS DESKTOP PREVIEW</p><h2>Linux Desktop</h2></div><button class="round" id="close">×</button></div><div class="desktop"><div class="deskbar"><span>● TIDEUS LINUX</span><span>Ubuntu 24.04 · Demo session</span><span>09:41</span></div><div class="deskicons">
+<button data-app="chrome"><span class="appicon chrome">◉</span>Google Chrome</button><button data-app="coccoc"><span class="appicon coccoc">C</span>Cốc Cốc</button><button data-app="android"><span class="appicon android">◇</span>Waydroid</button><button data-app="files"><span class="appicon files">▰</span>Files</button><button data-app="settings"><span class="appicon settings">⚙</span>Settings</button><button data-app="terminal"><span class="appicon terminal">>_</span>Terminal</button>
+</div><div class="dock"><span class="appicon files">▰</span><span class="appicon chrome">◉</span><span class="appicon android">◇</span><span class="appicon settings">⚙</span></div></div><div class="modalfoot"><span class="micro">Màn hình minh họa · chưa truyền hình ảnh Cloud</span><button class="btn primary" id="ok">Đóng</button></div></section></div>
+<div class="toastbox" id="toasts"></div>
+<script>
+(function(){
+const KEY="tideus-web-test-v2";
+const seed={machines:[{id:"demo-01",name:"TIDEUS-UBUNTU-DEMO",image:"Ubuntu 24.04 LTS",cpu:4,ram:8,disk:500,status:"stopped",progress:0,demo:true}],jobs:[],hide:false};
+let state=load();
+function load(){try{const x=JSON.parse(localStorage.getItem(KEY));if(x&&Array.isArray(x.machines)&&Array.isArray(x.jobs))return x;}catch(e){}return JSON.parse(JSON.stringify(seed));}
+function save(){localStorage.setItem(KEY,JSON.stringify(state));}
+function esc(x){return String(x).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function toast(title,msg){const d=document.createElement("div");d.className="toast";d.innerHTML="<b>"+esc(title)+"</b><br>"+esc(msg);$("#toasts").appendChild(d);setTimeout(()=>d.remove(),4000);}
+function $(s){return document.querySelector(s)}
+function all(s){return Array.from(document.querySelectorAll(s))}
+function show(name){all(".view").forEach(v=>v.classList.toggle("active",v.id==="view-"+name));all(".nav button[data-view]").forEach(b=>b.classList.toggle("active",b.dataset.view===name));const b=$('.nav button.active');$("#crumb").textContent=b?b.textContent.trim():name;render();window.scrollTo({top:0,behavior:"smooth"});}
+all(".nav button[data-view]").forEach(b=>b.onclick=()=>show(b.dataset.view));
+all("[data-go]").forEach(b=>b.onclick=()=>show(b.dataset.go));
+function card(m){
+const busy=["creating","starting","stopping"].includes(m.status),run=m.status==="running";
+const label=busy?(m.status==="creating"?"Đang tạo":m.status==="starting"?"Đang khởi động":"Đang tắt"):run?"Đang chạy":"Đã dừng";
+const cls=busy?"p-warn":run?"p-ok":"p-muted";
+return '<article class="machine" data-id="'+esc(m.id)+'"><div class="machinetop"><span class="osicon">◫</span><div style="min-width:0"><div class="machinename">'+esc(m.name)+'</div><div class="machinesub">'+esc(m.image)+' · Preview instance</div></div><span class="pill '+cls+'">'+label+'</span></div><div class="metrics"><div class="metric">CPU<b>'+m.cpu+' vCPU</b></div><div class="metric">RAM<b>'+m.ram+' GB</b></div><div class="metric">Disk<b>'+m.disk+' GB logic</b></div></div>'+(busy?'<div class="progress"><i style="width:'+m.progress+'%"></i></div><div class="micro">'+m.progress+'% · Tiến trình mô phỏng</div>':'')+'<div class="actions" style="margin-top:11px"><button class="btn secondary" data-act="desktop" data-id="'+m.id+'">Desktop</button><button class="btn secondary" data-act="power" data-id="'+m.id+'">'+(run?"Tắt máy":"▶ Bật máy")+'</button><button class="btn secondary" data-act="clone" data-id="'+m.id+'">Nhân bản</button><button class="btn secondary" data-act="delete" data-id="'+m.id+'">×</button></div></article>';
+}
+function jobHtml(j){return '<div class="job"><div class="jobrow"><span class="jobtitle">'+esc(j.title)+'</span><span class="percent">'+j.progress+'%</span></div><div class="jobmeta">'+esc(j.machine)+' · '+esc(j.detail)+' · '+(j.done?"Hoàn thành (demo)":"Đang xử lý (demo)")+'</div><div class="progress"><i style="width:'+j.progress+'%"></i></div></div>';}
+function render(){
+$("#home-machines").innerHTML=state.machines.slice(0,2).map(card).join("")||'<div class="panel" style="padding:20px">Chưa có instance thử nghiệm.</div>';
+$("#all-machines").innerHTML=state.machines.map(card).join("")||'<div class="panel" style="padding:20px">Chưa có instance thử nghiệm.</div>';
+$("#stat-machines").textContent=state.machines.length;$("#stat-running").textContent=state.machines.filter(m=>m.status==="running").length;$("#nav-count").textContent=state.machines.length;
+$("#home-jobs").innerHTML=state.jobs.slice(0,3).map(jobHtml).join("")||'<p class="muted">Chưa có tác vụ. Tạo hoặc nhân bản máy để thử.</p>';
+$("#all-jobs").innerHTML=state.jobs.map(jobHtml).join("")||'<p class="muted">Chưa có tiến trình thử nghiệm.</p>';
+$("#notice").hidden=!!state.hide;
+}
+function newJob(title,machine,detail){const j={id:Math.random().toString(36).slice(2),title,machine,detail,progress:0,done:false};state.jobs.unshift(j);state.jobs=state.jobs.slice(0,40);save();return j;}
+function progress(j,fn){const values=[6,14,23,35,48,61,74,86,95,100];let i=0;const t=setInterval(()=>{j.progress=values[i++];if(i===values.length){clearInterval(t);j.done=true;if(fn)fn();}save();render();},430);}
+function create(source){
+const n=state.machines.length+1;const base=source||{cpu:4,ram:8,disk:500,image:"Ubuntu 24.04 LTS"};
+const m={id:"vm-"+Math.random().toString(36).slice(2,8),name:"TIDEUS-UBUNTU-"+String(n).padStart(2,"0"),image:base.image,cpu:base.cpu,ram:base.ram,disk:base.disk,status:"creating",progress:0,demo:false};
+state.machines.push(m);const j=newJob(source?"Nhân bản Linux instance":"Tạo Linux instance",m.name,"Tạo cấu hình và volume (mô phỏng)");save();render();progress(j,()=>{m.status="stopped";j.detail="Instance demo đã sẵn sàng";save();render();toast("Tác vụ hoàn thành","Đây chỉ là instance mô phỏng trên web.");});toast("Đã tạo tác vụ","Đang chạy tiến trình demo 0–100%.");
+}
+function clone(id){const m=state.machines.find(x=>x.id===id);if(m)create({cpu:m.cpu,ram:m.ram,disk:m.disk,image:m.image});}
+function power(id){const m=state.machines.find(x=>x.id===id);if(!m||["creating","starting","stopping"].includes(m.status))return;const start=m.status!=="running";m.status=start?"starting":"stopping";m.progress=0;const j=newJob(start?"Khởi động Linux":"Tắt Linux",m.name,start?"Boot desktop (mô phỏng)":"Shutdown (mô phỏng)");save();render();progress(j,()=>{m.status=start?"running":"stopped";j.detail=start?"Desktop demo đã bật":"Máy demo đã tắt";save();render();toast(start?"Máy đã bật (demo)":"Máy đã tắt (demo)",m.name);});}
+function del(id){const m=state.machines.find(x=>x.id===id);if(!m)return;if(confirm("Xóa instance demo "+m.name+" khỏi trình duyệt?")){state.machines=state.machines.filter(x=>x.id!==id);save();render();toast("Đã xóa","Không có máy chủ hoặc dữ liệu thật nào bị xóa.");}}
+function desktop(){ $("#modal").hidden=false; }
+function app(name){if(name==="android"){show("android");return;}if(name==="files"){show("storage");return;}if(name==="settings"){show("settings");return;}const map={chrome:"Google Chrome",coccoc:"Cốc Cốc",terminal:"Terminal"};toast(map[name]||"Ứng dụng", "Chức năng sẽ chạy sau khi kết nối Linux host thật.");}
+document.addEventListener("click",e=>{
+const a=e.target.closest("[data-act]");if(a){const id=a.dataset.id;if(a.dataset.act==="clone")clone(id);if(a.dataset.act==="power")power(id);if(a.dataset.act==="delete")del(id);if(a.dataset.act==="desktop")desktop();}
+const p=e.target.closest("[data-app]");if(p)app(p.dataset.app);
+});
+$("#create").onclick=()=>create();$("#create-top").onclick=()=>create();$("#refresh").onclick=()=>{render();toast("Làm mới","Đã tải lại dữ liệu demo trong trình duyệt.");};
+$("#hide-notice").onclick=()=>{state.hide=true;save();render();};$("#help").onclick=()=>toast("Web Test Lab","Giao diện và tiến trình đang chạy ở chế độ mô phỏng.");
+$("#close").onclick=$("#ok").onclick=()=>$("#modal").hidden=true;$("#modal").onclick=e=>{if(e.target.id==="modal")$("#modal").hidden=true;};
+$("#clear-jobs").onclick=()=>{state.jobs=[];save();render();toast("Đã xóa nhật ký demo","Không ảnh hưởng máy chủ thật.");};
+$("#reset").onclick=()=>{if(confirm("Đặt lại tất cả dữ liệu demo?")){state=JSON.parse(JSON.stringify(seed));save();render();toast("Đã đặt lại","Đã khôi phục bản preview ban đầu.");}};
+$("#choose-apk").onclick=()=>$("#apk").click();$("#apk").onchange=e=>{const f=e.target.files[0];if(f)toast("Đã chọn "+f.name,"Chưa upload hoặc cài APK vì backend chưa kết nối.");e.target.value="";};
+all('input[name="perf"]').forEach(r=>r.onchange=()=>toast("Đã lưu cấu hình",r.value==="high"?"Mục tiêu 8 vCPU / 16GB RAM.":"Mục tiêu 4 vCPU / 8GB RAM."));
+render();
+})();
+</script>
+</body></html>
