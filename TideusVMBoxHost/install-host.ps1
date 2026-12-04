@@ -9,8 +9,12 @@ $pyver = py -3.12 --version 2>$null
 if (-not $pyver) { throw "Khong tim thay Python 3.12. Cai Python 3.12 roi chay lai." }
 if (-not (Test-Path (Join-Path $src "androidbox\__init__.py"))) {
   if (Test-Path $src) { Remove-Item -Recurse -Force $src }
-  git clone --depth 1 https://github.com/Wolklaw/Androidbox.git $src
+  git clone --filter=blob:none https://github.com/Wolklaw/Androidbox.git $src
   if ($LASTEXITCODE -ne 0) { throw "Tai ma nguon AndroidBox that bai." }
+  git -C $src fetch --depth 1 origin cc3ef19c6a1eed052ff72c18258c6748905859da
+  if ($LASTEXITCODE -ne 0) { throw "Khong tai duoc ban AndroidBox da kiem tra." }
+  git -C $src checkout --detach FETCH_HEAD
+  if ($LASTEXITCODE -ne 0) { throw "Khong chuyen duoc sang ban AndroidBox da kiem tra." }
 }
 $venv = Join-Path $root ".venv"
 if (-not (Test-Path (Join-Path $venv "Scripts\python.exe"))) { py -3.12 -m venv $venv }
