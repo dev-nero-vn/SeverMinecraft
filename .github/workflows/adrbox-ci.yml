@@ -37,3 +37,14 @@ jobs:
       - name: Run storage path tests
         working-directory: ADRBox
         run: python -m unittest discover -s tests -v
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Validate ADRBox Cloudflare Worker
+        working-directory: ADRBox/worker
+        run: |
+          npm install --no-audit --no-fund
+          npm run check
