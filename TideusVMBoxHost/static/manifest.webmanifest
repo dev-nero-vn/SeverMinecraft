@@ -1,1 +1,1 @@
-{"name":"Zayvrix","short_name":"Zayvrix","start_url":"/","display":"standalone","background_color":"#080714","theme_color":"#080714","description":"Cloud Android VM manager."}
+{"name":"Zayvrix","short_name":"Zayvrix","start_url":"/","display":"standalone","background_color":"#080714","theme_color":"#080714","description":"Cloud Android VM manager.","icons":[{"src":"/zayvrix.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]}
