@@ -1,56 +1,73 @@
 package com.tideus.vmbox;
 
-import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.app.AlertDialog;
-import android.content.Intent;
-import android.content.SharedPreferences;
-import android.net.Uri;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.text.InputType;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
-import android.webkit.DownloadListener;
-import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
-import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.Space;
 import android.widget.TextView;
-import android.graphics.Color;
+import android.widget.Toast;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.BufferedReader;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 public class MainActivity extends Activity {
-    private static final int PICK_FILE = 4201;
-    private SharedPreferences prefs;
-    private WebView web;
-    private TextView status;
-    private TextView hostLabel;
-    private Button connectButton;
-    private String hostUrl = "";
-    private String pairingPin = "";
-    private ValueCallback<Uri[]> uploadCallback;
+    private static final String PREFS = "zayvrix_cloud";
+    private static final int BG = Color.rgb(8, 7, 20);
+    private static final int PANEL = Color.rgb(24, 16, 43);
+    private static final int PANEL2 = Color.rgb(18, 29, 48);
+    private static final int PURPLE = Color.rgb(160, 91, 255);
+    private static final int MUTED = Color.rgb(167, 153, 194);
+    private final ExecutorService io = Executors.newSingleThreadExecutor();
+    private final Handler main = new Handler(Looper.getMainLooper());
 
-    @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
+    private String cloudUrl = "";
+    private String accessToken = "";
+    private LinearLayout root;
+    private LinearLayout vmList;
+    private TextView connectionText;
+    private TextView summaryText;
+    private Button connectButton;
+    private boolean loading = false;
+
     @Override
-    public void onCreate(Bundle state) {
+    protected void onCreate(Bundle state) {
         super.onCreate(state);
-        getWindow().setStatusBarColor(Color.rgb(8, 7, 20));
-        getWindow().setNavigationBarColor(Color.rgb(8, 13, 24));
-        prefs = getSharedPreferences("zayvrix_vm_box", MODE_PRIVATE);
-        hostUrl = prefs.getString("host_url", "");
-        applyConnectIntent(getIntent());
-        buildLayout();
-        configureWebView();
-        updateHostLabels();
-        if (!statusMessage.isEmpty()) status.setText(statusMessage);
-        if (hostUrl.isEmpty()) {
-            askForHost();
+        getWindow().setStatusBarColor(BG);
+        getWindow().setNavigationBarColor(Color.rgb(10, 10, 24));
+        cloudUrl = getPreferences(MODE_PRIVATE).getString("cloud_url", "");
+        accessToken = getPreferences(MODE_PRIVATE).getString("cloud_token", "");
+        buildHome();
+        if (cloudUrl.isEmpty() || accessToken.isEmpty()) {
+            showCloudSettings(true);
         } else {
-            loadHost();
+            refreshCloud();
         }
     }
 
@@ -58,250 +75,521 @@ public class MainActivity extends Activity {
         return (int) (value * getResources().getDisplayMetrics().density + 0.5f);
     }
 
-    private void buildLayout() {
-        LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(Color.rgb(8, 13, 24));
+    private GradientDrawable shape(int color, int stroke, int radius) {
+        GradientDrawable d = new GradientDrawable();
+        d.setColor(color);
+        d.setCornerRadius(dp(radius));
+        if (stroke != 0) d.setStroke(dp(1), stroke);
+        return d;
+    }
 
-        LinearLayout bar = new LinearLayout(this);
-        bar.setGravity(Gravity.CENTER_VERTICAL);
-        bar.setPadding(dp(14), dp(10), dp(12), dp(10));
-        bar.setBackgroundColor(Color.rgb(23, 12, 43));
+    private TextView text(String value, int size, int color, boolean bold) {
+        TextView t = new TextView(this);
+        t.setText(value);
+        t.setTextSize(size);
+        t.setTextColor(color);
+        if (bold) t.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        return t;
+    }
 
-        TextView mark = new TextView(this);
-        mark.setText("Z");
-        mark.setTextColor(Color.WHITE);
-        mark.setTextSize(17);
-        mark.setGravity(Gravity.CENTER);
-        mark.setTypeface(null, 1);
-        mark.setBackgroundColor(Color.rgb(139, 66, 245));
-        bar.addView(mark, new LinearLayout.LayoutParams(dp(40), dp(40)));
+    private LinearLayout vertical() {
+        LinearLayout l = new LinearLayout(this);
+        l.setOrientation(LinearLayout.VERTICAL);
+        return l;
+    }
 
-        LinearLayout titles = new LinearLayout(this);
-        titles.setOrientation(LinearLayout.VERTICAL);
-        titles.setPadding(dp(10), 0, dp(8), 0);
-        TextView name = new TextView(this);
-        name.setText("Zayvrix");
-        name.setTextColor(Color.WHITE);
-        name.setTextSize(14);
-        name.setTypeface(null, 1);
-        TextView subtitle = new TextView(this);
-        subtitle.setText("CLOUD ANDROID MANAGER");
-        subtitle.setTextColor(Color.rgb(143, 162, 189));
-        subtitle.setTextSize(9);
-        titles.addView(name);
-        titles.addView(subtitle);
-        bar.addView(titles, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+    private LinearLayout horizontal() {
+        LinearLayout l = new LinearLayout(this);
+        l.setOrientation(LinearLayout.HORIZONTAL);
+        l.setGravity(Gravity.CENTER_VERTICAL);
+        return l;
+    }
 
-        connectButton = new Button(this);
-        connectButton.setText("Host ⚙");
-        connectButton.setTextSize(11);
-        connectButton.setOnClickListener(v -> askForHost());
-        bar.addView(connectButton);
-        root.addView(bar, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+    private void buildHome() {
+        root = vertical();
+        root.setBackgroundColor(BG);
 
-        status = new TextView(this);
-        status.setText("Đang kết nối Host…");
-        status.setTextColor(Color.rgb(161, 184, 215));
-        status.setTextSize(11);
-        status.setPadding(dp(14), dp(7), dp(14), dp(7));
-        status.setBackgroundColor(Color.rgb(30, 14, 56));
-        root.addView(status);
+        LinearLayout header = horizontal();
+        header.setPadding(dp(17), dp(15), dp(14), dp(13));
+        header.setBackgroundColor(Color.rgb(23, 12, 43));
 
-        web = new WebView(this);
-        root.addView(web, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
+        TextView logo = text("Z", 21, Color.WHITE, true);
+        logo.setGravity(Gravity.CENTER);
+        logo.setBackground(shape(PURPLE, 0, 14));
+        header.addView(logo, new LinearLayout.LayoutParams(dp(44), dp(44)));
+
+        LinearLayout brand = vertical();
+        brand.setPadding(dp(11), 0, 0, 0);
+        brand.addView(text("Zayvrix", 18, Color.WHITE, true));
+        brand.addView(text("CLOUD PHONE", 10, MUTED, true));
+        header.addView(brand, new LinearLayout.LayoutParams(0, -2, 1));
+
+        connectButton = makeButton("Cloud ⚙", false);
+        connectButton.setOnClickListener(v -> showCloudSettings(false));
+        header.addView(connectButton);
+        root.addView(header);
+
+        ScrollView scroll = new ScrollView(this);
+        LinearLayout body = vertical();
+        body.setPadding(dp(16), dp(18), dp(16), dp(28));
+
+        body.addView(text("ANDROID CLOUD", 11, Color.rgb(205, 150, 255), true));
+        TextView title = text("Máy Android của bạn", 25, Color.WHITE, true);
+        LinearLayout.LayoutParams titleLp = new LinearLayout.LayoutParams(-1, -2);
+        titleLp.topMargin = dp(5);
+        body.addView(title, titleLp);
+        TextView desc = text("Tạo và quản lý Android ảo chạy độc lập trên Cloud. Điện thoại chỉ dùng để xem và điều khiển.", 13, MUTED, false);
+        desc.setLineSpacing(dp(3), 1f);
+        LinearLayout.LayoutParams descLp = new LinearLayout.LayoutParams(-1, -2);
+        descLp.topMargin = dp(7);
+        body.addView(desc, descLp);
+
+        LinearLayout statusCard = vertical();
+        statusCard.setPadding(dp(14), dp(13), dp(14), dp(13));
+        statusCard.setBackground(shape(PANEL2, Color.rgb(55, 47, 83), 16));
+        LinearLayout.LayoutParams statusLp = new LinearLayout.LayoutParams(-1, -2);
+        statusLp.topMargin = dp(18);
+        body.addView(statusCard, statusLp);
+        connectionText = text("Chưa kết nối Cloud", 14, Color.WHITE, true);
+        statusCard.addView(connectionText);
+        summaryText = text("Cấu hình Cloud API để tải danh sách máy của bạn.", 11, MUTED, false);
+        LinearLayout.LayoutParams sumLp = new LinearLayout.LayoutParams(-1, -2);
+        sumLp.topMargin = dp(5);
+        statusCard.addView(summaryText, sumLp);
+
+        LinearLayout section = horizontal();
+        LinearLayout.LayoutParams sectionLp = new LinearLayout.LayoutParams(-1, -2);
+        sectionLp.topMargin = dp(24);
+        body.addView(section, sectionLp);
+        section.addView(text("Máy ảo của tôi", 17, Color.WHITE, true),
+                new LinearLayout.LayoutParams(0, -2, 1));
+        Button create = makeButton("+ Tạo máy", true);
+        create.setOnClickListener(v -> showCreateDialog());
+        section.addView(create);
+
+        vmList = vertical();
+        LinearLayout.LayoutParams listLp = new LinearLayout.LayoutParams(-1, -2);
+        listLp.topMargin = dp(13);
+        body.addView(vmList, listLp);
+        showEmpty("Chưa có máy ảo", "Kết nối Cloud để xem hoặc tạo máy Android.");
+        TextView footer = text("Zayvrix chỉ là ứng dụng điều khiển. Máy ảo và dữ liệu được lưu trên hạ tầng Cloud, không chạy trên điện thoại.", 10, Color.rgb(127, 115, 153), false);
+        footer.setLineSpacing(dp(2), 1f);
+        LinearLayout.LayoutParams footLp = new LinearLayout.LayoutParams(-1, -2);
+        footLp.topMargin = dp(20);
+        body.addView(footer, footLp);
+
+        scroll.addView(body);
+        root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
         setContentView(root);
     }
 
-    @SuppressLint("SetJavaScriptEnabled")
-    private void configureWebView() {
-        WebSettings settings = web.getSettings();
-        settings.setJavaScriptEnabled(true);
-        settings.setDomStorageEnabled(true);
-        settings.setDatabaseEnabled(true);
-        settings.setLoadsImagesAutomatically(true);
-        settings.setJavaScriptCanOpenWindowsAutomatically(false);
-        settings.setSupportMultipleWindows(false);
-        settings.setMediaPlaybackRequiresUserGesture(false);
-        settings.setMixedContentMode(WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE);
-        web.setBackgroundColor(Color.rgb(8, 13, 24));
-        web.setOverScrollMode(View.OVER_SCROLL_NEVER);
-        web.setWebViewClient(new WebViewClient() {
-            @Override
-            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
-                Uri uri = request.getUrl();
-                Uri base = Uri.parse(hostUrl);
-                if (uri.getHost() != null && uri.getHost().equalsIgnoreCase(base.getHost())
-                        && uri.getPort() == base.getPort()) return false;
-                try {
-                    startActivity(new Intent(Intent.ACTION_VIEW, uri));
-                } catch (Exception ignored) { }
-                return true;
-            }
-
-            @Override
-            public void onPageStarted(WebView view, String url, android.graphics.Bitmap icon) {
-                status.setText("Đang mở Zayvrix Host…");
-            }
-
-            @Override
-            public void onPageFinished(WebView view, String url) {
-                status.setText("Host: " + hostUrl);
-            }
-
-            @Override
-            public void onReceivedError(WebView view, android.webkit.WebResourceRequest request,
-                                        android.webkit.WebResourceError error) {
-                if (request.isForMainFrame()) {
-                    status.setText("Không kết nối được Host · Kiểm tra IP và Wi-Fi");
-                }
-            }
-        });
-        web.setWebChromeClient(new WebChromeClient() {
-            @Override
-            public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback,
-                                             FileChooserParams params) {
-                if (uploadCallback != null) uploadCallback.onReceiveValue(null);
-                uploadCallback = callback;
-                Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
-                intent.addCategory(Intent.CATEGORY_OPENABLE);
-                intent.setType("*/*");
-                intent.putExtra(Intent.EXTRA_MIME_TYPES,
-                        new String[]{"application/vnd.android.package-archive"});
-                try {
-                    startActivityForResult(intent, PICK_FILE);
-                } catch (Exception e) {
-                    uploadCallback = null;
-                    return false;
-                }
-                return true;
-            }
-        });
+    private Button makeButton(String label, boolean primary) {
+        Button b = new Button(this);
+        b.setText(label);
+        b.setTextSize(12);
+        b.setAllCaps(false);
+        b.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        b.setTextColor(Color.WHITE);
+        b.setPadding(dp(11), dp(2), dp(11), dp(2));
+        b.setBackground(shape(primary ? PURPLE : Color.rgb(49, 31, 72),
+                primary ? 0 : Color.rgb(88, 57, 126), 11));
+        return b;
     }
 
-    private String normalizeHost(String input) {
+    private EditText edit(String hint, boolean secret) {
+        EditText e = new EditText(this);
+        e.setSingleLine(true);
+        e.setTextSize(14);
+        e.setTextColor(Color.WHITE);
+        e.setHintTextColor(Color.rgb(126, 116, 146));
+        e.setHint(hint);
+        e.setPadding(dp(12), dp(9), dp(12), dp(9));
+        e.setBackground(shape(Color.rgb(12, 12, 27), Color.rgb(67, 51, 91), 10));
+        if (secret) e.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        return e;
+    }
+
+    private void showCloudSettings(boolean first) {
+        LinearLayout box = vertical();
+        box.setPadding(dp(4), dp(7), dp(4), 0);
+        EditText url = edit("https://cloud.example.com", false);
+        url.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
+        url.setText(cloudUrl);
+        EditText token = edit("Cloud access token", true);
+        token.setText(accessToken);
+        box.addView(text("Địa chỉ Cloud API (HTTPS)", 11, MUTED, true));
+        LinearLayout.LayoutParams uLp = new LinearLayout.LayoutParams(-1, -2);
+        uLp.topMargin = dp(6);
+        box.addView(url, uLp);
+        LinearLayout.LayoutParams labelLp = new LinearLayout.LayoutParams(-1, -2);
+        labelLp.topMargin = dp(14);
+        box.addView(text("Access token do Cloud cấp", 11, MUTED, true), labelLp);
+        LinearLayout.LayoutParams tLp = new LinearLayout.LayoutParams(-1, -2);
+        tLp.topMargin = dp(6);
+        box.addView(token, tLp);
+        TextView note = text("Ứng dụng không tự tạo máy chủ Cloud. Cần địa chỉ API và token hợp lệ do hệ thống Cloud Zayvrix cấp. Không nhập mật khẩu tài khoản vào đây.", 10, MUTED, false);
+        note.setLineSpacing(dp(2), 1f);
+        LinearLayout.LayoutParams nLp = new LinearLayout.LayoutParams(-1, -2);
+        nLp.topMargin = dp(12);
+        box.addView(note, nLp);
+
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle("Kết nối Zayvrix Cloud")
+                .setView(box)
+                .setNegativeButton(first ? "Đóng" : "Hủy", (d, w) -> {
+                    if (first && (cloudUrl.isEmpty() || accessToken.isEmpty())) {
+                        connectionText.setText("Chưa cấu hình Cloud");
+                    }
+                })
+                .setPositiveButton("Lưu và kết nối", null)
+                .create();
+        dialog.setOnShowListener(d -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            try {
+                String base = normalizeCloudUrl(url.getText().toString());
+                String key = token.getText().toString().trim();
+                if (key.length() < 16) throw new IllegalArgumentException("Access token chưa hợp lệ.");
+                cloudUrl = base;
+                accessToken = key;
+                getPreferences(MODE_PRIVATE).edit()
+                        .putString("cloud_url", cloudUrl)
+                        .putString("cloud_token", accessToken).apply();
+                dialog.dismiss();
+                refreshCloud();
+            } catch (Exception ex) {
+                Toast.makeText(this, ex.getMessage(), Toast.LENGTH_LONG).show();
+            }
+        }));
+        dialog.show();
+    }
+
+    private String normalizeCloudUrl(String input) {
         String value = input.trim();
-        if (value.isEmpty()) throw new IllegalArgumentException("Nhập địa chỉ Host.");
-        if (!value.startsWith("http://") && !value.startsWith("https://")) {
-            value = "http://" + value;
+        if (value.isEmpty()) throw new IllegalArgumentException("Nhập địa chỉ Cloud API.");
+        if (!value.startsWith("https://")) throw new IllegalArgumentException("Cloud API phải dùng HTTPS bảo mật.");
+        android.net.Uri uri = android.net.Uri.parse(value);
+        if (uri.getHost() == null || uri.getUserInfo() != null) {
+            throw new IllegalArgumentException("Địa chỉ Cloud API không hợp lệ.");
         }
-        Uri uri = Uri.parse(value);
-        if (uri.getHost() == null) throw new IllegalArgumentException("Địa chỉ Host không hợp lệ.");
-        if (uri.getPort() == -1) {
-            value = new Uri.Builder().scheme(uri.getScheme())
-                    .encodedAuthority(uri.getHost() + ":8765").path("/").build().toString();
-        }
-        if (!value.endsWith("/")) value += "/";
+        while (value.endsWith("/")) value = value.substring(0, value.length() - 1);
         return value;
     }
 
-    private void askForHost() {
-        EditText input = new EditText(this);
-        input.setSingleLine(true);
-        input.setText(hostUrl.isEmpty() ? "" : hostUrl);
-        input.setHint("192.168.1.7:8765");
-        input.setTextColor(Color.WHITE);
-        input.setHintTextColor(Color.GRAY);
-        input.setSelectAllOnFocus(true);
-        LinearLayout box = new LinearLayout(this);
-        box.setPadding(dp(18), dp(4), dp(18), dp(4));
-        box.addView(input, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        new AlertDialog.Builder(this)
-                .setTitle("Kết nối Zayvrix Host")
-                .setMessage("Nhập IP máy tính đang chạy AndroidBox và Zayvrix Host. Ví dụ: 192.168.1.7:8765")
-                .setView(box)
-                .setNegativeButton("Hủy", (dialog, which) -> {
-                    if (hostUrl.isEmpty()) status.setText("Chưa kết nối Host.");
-                })
-                .setPositiveButton("Kết nối", (dialog, which) -> {
-                    try {
-                        hostUrl = normalizeHost(input.getText().toString());
-                        prefs.edit().putString("host_url", hostUrl).apply();
-                        updateHostLabels();
-                        loadHost();
-                    } catch (IllegalArgumentException e) {
-                        status.setText(e.getMessage());
-                        askForHost();
-                    }
-                }).show();
-    }
-
-    private void updateHostLabels() {
-        if (connectButton != null) connectButton.setText(hostUrl.isEmpty() ? "Host ⚙" : "Đổi Host");
-    }
-
-    private void loadHost() {
-        if (hostUrl.isEmpty()) return;
-        status.setText("Đang kết nối " + hostUrl);
-        Uri.Builder target = Uri.parse(hostUrl).buildUpon();
-        if (!pairingPin.isEmpty()) {
-            target.appendQueryParameter("pair_pin", pairingPin);
-            pairingPin = "";
+    private JSONObject request(String method, String path, JSONObject body) throws Exception {
+        if (cloudUrl.isEmpty() || accessToken.isEmpty()) throw new IllegalStateException("Chưa cấu hình Cloud API.");
+        URL url = new URL(cloudUrl + path);
+        if (!"https".equalsIgnoreCase(url.getProtocol())) throw new IllegalStateException("Chỉ chấp nhận HTTPS.");
+        HttpURLConnection conn = (HttpURLConnection) url.openConnection();
+        conn.setRequestMethod(method);
+        conn.setConnectTimeout(12000);
+        conn.setReadTimeout(20000);
+        conn.setRequestProperty("Accept", "application/json");
+        conn.setRequestProperty("Authorization", "Bearer " + accessToken);
+        if (body != null) {
+            conn.setDoOutput(true);
+            conn.setRequestProperty("Content-Type", "application/json; charset=utf-8");
+            try (OutputStream out = conn.getOutputStream()) {
+                out.write(body.toString().getBytes(StandardCharsets.UTF_8));
+            }
         }
-        web.loadUrl(target.build().toString());
+        int status = conn.getResponseCode();
+        InputStream stream = status >= 200 && status < 300 ? conn.getInputStream() : conn.getErrorStream();
+        StringBuilder raw = new StringBuilder();
+        if (stream != null) {
+            try (BufferedReader reader = new BufferedReader(new InputStreamReader(stream, StandardCharsets.UTF_8))) {
+                String line;
+                while ((line = reader.readLine()) != null) raw.append(line);
+            }
+        }
+        conn.disconnect();
+        JSONObject json = raw.length() == 0 ? new JSONObject() : new JSONObject(raw.toString());
+        if (status < 200 || status >= 300) {
+            String error = json.optString("detail", json.optString("error", "Cloud API trả về HTTP " + status));
+            throw new IllegalStateException(error);
+        }
+        return json;
     }
 
-    private void applyConnectIntent(Intent intent) {
-        if (intent == null || intent.getData() == null) return;
-        Uri link = intent.getData();
-        if (!"zayvrix".equalsIgnoreCase(link.getScheme())
-                || !"connect".equalsIgnoreCase(link.getHost())) return;
-        String host = link.getQueryParameter("host");
-        String pin = link.getQueryParameter("pin");
-        if (host == null || pin == null || !pin.matches("\\d{6}")) {
-            statusMessage = "Liên kết ghép nối Zayvrix không hợp lệ.";
+    private void onIo(Runnable task) {
+        if (loading) return;
+        loading = true;
+        io.execute(() -> {
+            try {
+                task.run();
+            } catch (Exception ex) {
+                String message = ex.getMessage() == null ? "Không thể kết nối Cloud." : ex.getMessage();
+                main.post(() -> Toast.makeText(this, message, Toast.LENGTH_LONG).show());
+            } finally {
+                loading = false;
+            }
+        });
+    }
+
+    private void refreshCloud() {
+        if (cloudUrl.isEmpty() || accessToken.isEmpty()) {
+            connectionText.setText("Chưa cấu hình Cloud");
+            summaryText.setText("Mở Cloud ⚙ để nhập địa chỉ API và access token.");
+            showEmpty("Cloud chưa kết nối", "Chưa có máy ảo nào được tải từ máy chủ.");
             return;
         }
-        try {
-            hostUrl = normalizeHost(host);
-            pairingPin = pin;
-            prefs.edit().putString("host_url", hostUrl).apply();
-        } catch (IllegalArgumentException e) {
-            statusMessage = e.getMessage();
+        connectionText.setText("Đang kết nối Cloud…");
+        summaryText.setText(cloudUrl);
+        onIo(() -> {
+            JSONObject health = request("GET", "/api/v1/health", null);
+            JSONObject response = request("GET", "/api/v1/vms", null);
+            JSONArray items = response.optJSONArray("vms");
+            if (items == null) items = new JSONArray();
+            JSONArray finalItems = items;
+            main.post(() -> {
+                connectionText.setText("Cloud trực tuyến");
+                summaryText.setText(finalItems.length() + " máy ảo · " + health.optString("region", "Cloud"));
+                renderVms(finalItems);
+            });
+        });
+    }
+
+    private void showEmpty(String title, String detail) {
+        if (vmList == null) return;
+        vmList.removeAllViews();
+        LinearLayout card = vertical();
+        card.setGravity(Gravity.CENTER);
+        card.setPadding(dp(18), dp(24), dp(18), dp(24));
+        card.setBackground(shape(PANEL, Color.rgb(59, 43, 83), 15));
+        card.addView(text("☁", 28, Color.rgb(191, 139, 255), true));
+        TextView heading = text(title, 15, Color.WHITE, true);
+        heading.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams hLp = new LinearLayout.LayoutParams(-1, -2);
+        hLp.topMargin = dp(8);
+        card.addView(heading, hLp);
+        TextView desc = text(detail, 11, MUTED, false);
+        desc.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams dLp = new LinearLayout.LayoutParams(-1, -2);
+        dLp.topMargin = dp(5);
+        card.addView(desc, dLp);
+        vmList.addView(card);
+    }
+
+    private void renderVms(JSONArray items) {
+        vmList.removeAllViews();
+        if (items.length() == 0) {
+            showEmpty("Chưa có máy Android", "Nhấn “Tạo máy” để yêu cầu Cloud cấp một Android VM.");
+            return;
+        }
+        for (int i = 0; i < items.length(); i++) {
+            JSONObject vm = items.optJSONObject(i);
+            if (vm != null) vmList.addView(vmCard(vm));
         }
     }
 
-    private String statusMessage = "";
+    private View vmCard(JSONObject vm) {
+        String id = vm.optString("id");
+        String name = vm.optString("name", "Android VM");
+        String state = vm.optString("state", "unknown");
+        LinearLayout card = vertical();
+        card.setPadding(dp(14), dp(13), dp(14), dp(13));
+        card.setBackground(shape(PANEL, Color.rgb(57, 43, 83), 15));
+        LinearLayout.LayoutParams cardLp = new LinearLayout.LayoutParams(-1, -2);
+        cardLp.bottomMargin = dp(11);
+        card.setLayoutParams(cardLp);
 
-    @Override
-    protected void onNewIntent(Intent intent) {
-        super.onNewIntent(intent);
-        setIntent(intent);
-        String oldHost = hostUrl;
-        applyConnectIntent(intent);
-        if (!hostUrl.isEmpty() && (!hostUrl.equals(oldHost) || !pairingPin.isEmpty())) {
-            updateHostLabels();
-            loadHost();
-        }
+        LinearLayout row = horizontal();
+        TextView title = text(name, 15, Color.WHITE, true);
+        row.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
+        TextView stateLabel = text(state.equals("running") ? "● ĐANG CHẠY" :
+                state.equals("starting") ? "◌ ĐANG MỞ" : "○ ĐÃ TẮT", 10,
+                state.equals("running") ? Color.rgb(90, 224, 169) : MUTED, true);
+        row.addView(stateLabel);
+        card.addView(row);
+
+        int cpu = vm.optInt("cpu_cores", 0);
+        int ram = vm.optInt("ram_mb", 0);
+        int disk = vm.optInt("disk_gb", 0);
+        TextView spec = text(cpu + " CPU  ·  " + (ram / 1024.0) + " GB RAM  ·  " + disk + " GB", 11, MUTED, false);
+        LinearLayout.LayoutParams sLp = new LinearLayout.LayoutParams(-1, -2);
+        sLp.topMargin = dp(7);
+        card.addView(spec, sLp);
+
+        TextView net = text("PING —   ·   CPU —   ·   RAM —", 10, Color.rgb(191, 174, 220), false);
+        LinearLayout.LayoutParams nLp = new LinearLayout.LayoutParams(-1, -2);
+        nLp.topMargin = dp(9);
+        card.addView(net, nLp);
+        loadMetrics(id, net);
+
+        LinearLayout actions = horizontal();
+        LinearLayout.LayoutParams aLp = new LinearLayout.LayoutParams(-1, -2);
+        aLp.topMargin = dp(12);
+        card.addView(actions, aLp);
+        Button open = makeButton("Mở máy", true);
+        open.setOnClickListener(v -> openConsole(id, name));
+        actions.addView(open, new LinearLayout.LayoutParams(0, dp(44), 1));
+        Space gap = new Space(this);
+        actions.addView(gap, new LinearLayout.LayoutParams(dp(7), 1));
+        Button toggle = makeButton(state.equals("running") ? "Tắt" : "Khởi động", false);
+        toggle.setOnClickListener(v -> changeVmState(id, state.equals("running")));
+        actions.addView(toggle, new LinearLayout.LayoutParams(0, dp(44), 1));
+        Space gap2 = new Space(this);
+        actions.addView(gap2, new LinearLayout.LayoutParams(dp(7), 1));
+        Button delete = makeButton("Xóa", false);
+        delete.setOnClickListener(v -> confirmDelete(id, name));
+        actions.addView(delete, new LinearLayout.LayoutParams(0, dp(44), 1));
+        return card;
     }
 
-    @Override
-    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
-        super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode == PICK_FILE && uploadCallback != null) {
-            Uri[] result = (resultCode == RESULT_OK && data != null && data.getData() != null)
-                    ? new Uri[]{data.getData()} : null;
-            uploadCallback.onReceiveValue(result);
-            uploadCallback = null;
-        }
+    private void loadMetrics(String id, TextView target) {
+        io.execute(() -> {
+            try {
+                JSONObject m = request("GET", "/api/v1/vms/" + id + "/metrics", null);
+                String value = "PING " + m.optString("ping_ms", "—") + " ms   ·   CPU " +
+                        m.optString("cpu_percent", "—") + "%   ·   RAM " +
+                        m.optString("ram_used_mb", "—") + " MB";
+                main.post(() -> target.setText(value));
+            } catch (Exception ignored) { }
+        });
     }
 
-    @Override
-    public void onBackPressed() {
-        if (web != null && web.canGoBack()) {
-            web.goBack();
-        } else {
-            super.onBackPressed();
+    private void changeVmState(String id, boolean running) {
+        onIo(() -> {
+            request("POST", "/api/v1/vms/" + id + (running ? "/stop" : "/start"), new JSONObject());
+            main.post(() -> {
+                Toast.makeText(this, running ? "Đã gửi lệnh tắt máy" : "Đang yêu cầu khởi động máy", Toast.LENGTH_SHORT).show();
+                refreshCloud();
+            });
+        });
+    }
+
+    private void confirmDelete(String id, String name) {
+        new AlertDialog.Builder(this)
+                .setTitle("Xóa " + name + "?")
+                .setMessage("Xóa máy ảo và toàn bộ dữ liệu trên Cloud. Không thể hoàn tác.")
+                .setNegativeButton("Hủy", null)
+                .setPositiveButton("Xóa máy", (d, w) -> onIo(() -> {
+                    request("DELETE", "/api/v1/vms/" + id, null);
+                    main.post(this::refreshCloud);
+                })).show();
+    }
+
+    private void openConsole(String id, String name) {
+        onIo(() -> {
+            JSONObject result = request("GET", "/api/v1/vms/" + id + "/console", null);
+            String consoleUrl = result.optString("console_url", "");
+            if (!consoleUrl.startsWith("https://")) throw new IllegalStateException("Cloud chưa trả về địa chỉ console HTTPS.");
+            android.net.Uri u = android.net.Uri.parse(consoleUrl);
+            android.net.Uri base = android.net.Uri.parse(cloudUrl);
+            if (!u.getHost().equalsIgnoreCase(base.getHost())) {
+                throw new IllegalStateException("Console phải nằm trên cùng miền Cloud đã kết nối.");
+            }
+            main.post(() -> showConsole(consoleUrl, name));
+        });
+    }
+
+    private void showConsole(String url, String name) {
+        WebView viewer = new WebView(this);
+        WebSettings settings = viewer.getSettings();
+        settings.setJavaScriptEnabled(true);
+        settings.setDomStorageEnabled(true);
+        settings.setLoadWithOverviewMode(true);
+        settings.setUseWideViewPort(true);
+        viewer.setBackgroundColor(Color.BLACK);
+        viewer.setWebChromeClient(new WebChromeClient());
+        viewer.setWebViewClient(new WebViewClient() {
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, android.webkit.WebResourceRequest request) {
+                android.net.Uri uri = request.getUrl();
+                android.net.Uri base = android.net.Uri.parse(cloudUrl);
+                return !"https".equals(uri.getScheme()) || !base.getHost().equalsIgnoreCase(uri.getHost());
+            }
+        });
+        LinearLayout wrap = vertical();
+        wrap.setBackgroundColor(Color.BLACK);
+        LinearLayout bar = horizontal();
+        bar.setPadding(dp(12), dp(8), dp(12), dp(8));
+        bar.setBackgroundColor(Color.rgb(22, 12, 39));
+        bar.addView(text(name, 14, Color.WHITE, true), new LinearLayout.LayoutParams(0, -2, 1));
+        Button close = makeButton("Đóng", false);
+        bar.addView(close);
+        wrap.addView(bar);
+        wrap.addView(viewer, new LinearLayout.LayoutParams(-1, 0, 1));
+        AlertDialog dialog = new AlertDialog.Builder(this).create();
+        close.setOnClickListener(v -> {
+            viewer.stopLoading();
+            viewer.destroy();
+            dialog.dismiss();
+        });
+        dialog.setView(wrap);
+        dialog.setOnDismissListener(d -> viewer.destroy());
+        dialog.show();
+        dialog.getWindow().setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+        viewer.loadUrl(url);
+    }
+
+    private void showCreateDialog() {
+        if (cloudUrl.isEmpty() || accessToken.isEmpty()) {
+            showCloudSettings(false);
+            return;
         }
+        LinearLayout box = vertical();
+        box.setPadding(dp(5), dp(5), dp(5), 0);
+        EditText name = edit("Zayvrix-Android-01", false);
+        box.addView(text("Tên máy", 11, MUTED, true));
+        box.addView(name);
+        EditText cpu = edit("2", false);
+        EditText ram = edit("4096", false);
+        EditText disk = edit("32", false);
+        cpu.setInputType(InputType.TYPE_CLASS_NUMBER);
+        ram.setInputType(InputType.TYPE_CLASS_NUMBER);
+        disk.setInputType(InputType.TYPE_CLASS_NUMBER);
+        addField(box, "CPU cores", cpu);
+        addField(box, "RAM (MB)", ram);
+        addField(box, "Dung lượng ổ đĩa (GB)", disk);
+        TextView note = text("Tài nguyên được cấp trên Cloud, không lấy RAM/CPU của điện thoại.", 10, MUTED, false);
+        LinearLayout.LayoutParams noteLp = new LinearLayout.LayoutParams(-1, -2);
+        noteLp.topMargin = dp(8);
+        box.addView(note, noteLp);
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle("Tạo Android Cloud Phone")
+                .setView(box)
+                .setNegativeButton("Hủy", null)
+                .setPositiveButton("Tạo máy", null)
+                .create();
+        dialog.setOnShowListener(d -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            try {
+                String n = name.getText().toString().trim();
+                int c = Integer.parseInt(cpu.getText().toString().trim());
+                int r = Integer.parseInt(ram.getText().toString().trim());
+                int g = Integer.parseInt(disk.getText().toString().trim());
+                if (n.isEmpty() || c < 1 || c > 8 || r < 2048 || r > 16384 || g < 8 || g > 256) {
+                    throw new IllegalArgumentException("Kiểm tra tên máy, CPU 1–8, RAM 2048–16384 MB và ổ đĩa 8–256 GB.");
+                }
+                JSONObject body = new JSONObject();
+                body.put("name", n);
+                body.put("cpu_cores", c);
+                body.put("ram_mb", r);
+                body.put("disk_gb", g);
+                body.put("android_version", "Android-x86_64");
+                body.put("disk_format", "qcow2");
+                dialog.dismiss();
+                onIo(() -> {
+                    request("POST", "/api/v1/vms", body);
+                    main.post(this::refreshCloud);
+                });
+            } catch (Exception ex) {
+                Toast.makeText(this, ex.getMessage(), Toast.LENGTH_LONG).show();
+            }
+        }));
+        dialog.show();
+    }
+
+    private void addField(LinearLayout parent, String label, EditText input) {
+        LinearLayout.LayoutParams labelLp = new LinearLayout.LayoutParams(-1, -2);
+        labelLp.topMargin = dp(12);
+        parent.addView(text(label, 11, MUTED, true), labelLp);
+        LinearLayout.LayoutParams inputLp = new LinearLayout.LayoutParams(-1, -2);
+        inputLp.topMargin = dp(5);
+        parent.addView(input, inputLp);
     }
 
     @Override
     protected void onDestroy() {
-        if (uploadCallback != null) uploadCallback.onReceiveValue(null);
-        if (web != null) web.destroy();
+        io.shutdownNow();
         super.onDestroy();
     }
 }
