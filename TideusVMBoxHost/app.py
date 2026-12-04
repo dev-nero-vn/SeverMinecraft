@@ -11,6 +11,7 @@ import socket
 import sys
 import time
 from pathlib import Path
+from urllib.parse import quote
 from typing import Any
 
 from fastapi import FastAPI, File, Header, HTTPException, Request, UploadFile, WebSocket, WebSocketDisconnect
@@ -18,6 +19,8 @@ from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 from PIL import Image
+import qrcode
+from qrcode.image.svg import SvgPathImage
 
 APP_DIR = Path(__file__).resolve().parent
 STATIC_DIR = APP_DIR / "static"
@@ -298,6 +301,39 @@ async def favicon():
 @app.get("/manifest.webmanifest")
 async def manifest():
     return FileResponse(STATIC_DIR / "manifest.webmanifest", media_type="application/manifest+json")
+
+
+def pairing_details() -> dict[str, str]:
+    host = host_info()["ip"]
+    host_url = f"http://{host}:8765"
+    deep_link = f"zayvrix://connect?host={quote(host_url, safe='')}&pin={PAIR_PIN}"
+    return {"host_url": host_url, "pin": PAIR_PIN, "deep_link": deep_link}
+
+
+@app.get("/api/pairing")
+async def get_pairing_details():
+    return pairing_details()
+
+
+@app.get("/pairing.svg")
+async def pairing_qr():
+    details = pairing_details()
+    qr = qrcode.QRCode(
+        version=None,
+        error_correction=qrcode.constants.ERROR_CORRECT_M,
+        box_size=8,
+        border=3,
+    )
+    qr.add_data(details["deep_link"])
+    qr.make(fit=True)
+    image = qr.make_image(image_factory=SvgPathImage)
+    stream = io.BytesIO()
+    image.save(stream)
+    return Response(
+        content=stream.getvalue(),
+        media_type="image/svg+xml",
+        headers={"Cache-Control": "no-store"},
+    )
 
 
 @app.get("/api/host")
