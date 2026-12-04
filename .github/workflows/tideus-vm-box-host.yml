@@ -19,11 +19,11 @@ jobs:
       - name: Check Python syntax
         shell: pwsh
         run: python -m compileall -q TideusVMBoxHost
-      - name: Package host
+      - name: Package Host files
         shell: pwsh
-        run: Compress-Archive -Path TideusVMBoxHost\* -DestinationPath TIDEUS-VM-BOX-Host-Windows.zip -Force
+        run: Compress-Archive -Path ./TideusVMBoxHost/* -DestinationPath ./TIDEUS-VM-BOX-Host-Windows.zip -Force
       - uses: actions/upload-artifact@v4
         with:
           name: TIDEUS-VM-BOX-Host-Windows
-          path: TIDEUS-VM-BOX-Host-Windows.zip
+          path: ./TIDEUS-VM-BOX-Host-Windows.zip
           retention-days: 30
