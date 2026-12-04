@@ -21,7 +21,7 @@ from PIL import Image
 
 APP_DIR = Path(__file__).resolve().parent
 STATIC_DIR = APP_DIR / "static"
-DATA_DIR = Path(os.environ.get("LOCALAPPDATA") or (Path.home() / ".local" / "share")) / "TideusVMBox"
+DATA_DIR = Path(os.environ.get("LOCALAPPDATA") or (Path.home() / ".local" / "share")) / "Zayvrix"
 DATA_DIR.mkdir(parents=True, exist_ok=True)
 TOKEN_PATH = DATA_DIR / "host-token.json"
 try:
@@ -35,7 +35,7 @@ BOX_SOURCE = os.environ.get("TIDEUS_ANDROIDBOX_SOURCE", "").strip()
 if not BOX_SOURCE:
     candidates = [
         DATA_DIR / "Androidbox-src",
-        Path.home() / ".local" / "share" / "TideusVMBox" / "Androidbox-src",
+        Path.home() / ".local" / "share" / "Zayvrix" / "Androidbox-src",
     ]
     BOX_SOURCE = next((str(p) for p in candidates if (p / "androidbox" / "__init__.py").is_file()), "")
 
@@ -43,7 +43,7 @@ _BOX: dict[str, Any] | None = None
 _SESSIONS: dict[str, "LiveSession"] = {}
 _METRICS: dict[str, tuple[float, int, int]] = {}
 _PAIR_TRIES: dict[str, int] = {}
-app = FastAPI(title="TIDEUS VM BOX Host", version="0.5.0")
+app = FastAPI(title="Zayvrix Host", version="0.5.0")
 
 
 def box_modules() -> dict[str, Any]:
@@ -62,7 +62,7 @@ def box_modules() -> dict[str, Any]:
 
 def require_token(authorization: str | None) -> None:
     if not authorization or not authorization.startswith("Bearer "):
-        raise HTTPException(401, "Cần ghép nối với mã trên cửa sổ TIDEUS Host.")
+        raise HTTPException(401, "Cần ghép nối với mã trên cửa sổ Zayvrix Host.")
     if not secrets.compare_digest(authorization[7:].strip(), AUTH_TOKEN):
         raise HTTPException(401, "Mã truy cập không hợp lệ. Hãy ghép nối lại.")
 
@@ -533,16 +533,16 @@ async def vm_stream(websocket: WebSocket, vm_id: str):
 
 @app.on_event("startup")
 async def on_startup():
-    print("\\n[TIDEUS VM BOX] Host đang chạy.")
-    print(f"[TIDEUS VM BOX] Mã ghép nối 6 số: {PAIR_PIN}")
-    print("[TIDEUS VM BOX] Trên điện thoại mở http://IP-MAY-CHU:8765")
+    print("\\n[Zayvrix] Host đang chạy.")
+    print(f"[Zayvrix] Mã ghép nối 6 số: {PAIR_PIN}")
+    print("[Zayvrix] Trên điện thoại mở http://IP-MAY-CHU:8765")
     try:
         items = await run_in_threadpool(current_instances)
         for item in items:
             if item.autostart:
                 asyncio.create_task(asyncio.to_thread(start_vm_sync, item.id))
     except Exception as exc:
-        print(f"[TIDEUS VM BOX] AndroidBox chưa sẵn sàng: {exc}")
+        print(f"[Zayvrix] AndroidBox chưa sẵn sàng: {exc}")
 
 
 @app.on_event("shutdown")
