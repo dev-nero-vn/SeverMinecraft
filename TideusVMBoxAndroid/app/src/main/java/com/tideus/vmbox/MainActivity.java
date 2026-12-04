@@ -37,9 +37,9 @@ public class MainActivity extends Activity {
     @Override
     public void onCreate(Bundle state) {
         super.onCreate(state);
-        getWindow().setStatusBarColor(Color.rgb(8, 13, 24));
+        getWindow().setStatusBarColor(Color.rgb(8, 7, 20));
         getWindow().setNavigationBarColor(Color.rgb(8, 13, 24));
-        prefs = getSharedPreferences("tideus_vm_box", MODE_PRIVATE);
+        prefs = getSharedPreferences("zayvrix_vm_box", MODE_PRIVATE);
         hostUrl = prefs.getString("host_url", "");
         buildLayout();
         configureWebView();
@@ -63,27 +63,27 @@ public class MainActivity extends Activity {
         LinearLayout bar = new LinearLayout(this);
         bar.setGravity(Gravity.CENTER_VERTICAL);
         bar.setPadding(dp(14), dp(10), dp(12), dp(10));
-        bar.setBackgroundColor(Color.rgb(12, 21, 36));
+        bar.setBackgroundColor(Color.rgb(23, 12, 43));
 
         TextView mark = new TextView(this);
-        mark.setText("TV");
-        mark.setTextColor(Color.rgb(7, 15, 29));
+        mark.setText("Z");
+        mark.setTextColor(Color.WHITE);
         mark.setTextSize(17);
         mark.setGravity(Gravity.CENTER);
         mark.setTypeface(null, 1);
-        mark.setBackgroundColor(Color.rgb(83, 139, 255));
+        mark.setBackgroundColor(Color.rgb(139, 66, 245));
         bar.addView(mark, new LinearLayout.LayoutParams(dp(40), dp(40)));
 
         LinearLayout titles = new LinearLayout(this);
         titles.setOrientation(LinearLayout.VERTICAL);
         titles.setPadding(dp(10), 0, dp(8), 0);
         TextView name = new TextView(this);
-        name.setText("TIDEUS VM BOX");
+        name.setText("Zayvrix");
         name.setTextColor(Color.WHITE);
         name.setTextSize(14);
         name.setTypeface(null, 1);
         TextView subtitle = new TextView(this);
-        subtitle.setText("REMOTE ANDROID CLOUD");
+        subtitle.setText("CLOUD ANDROID MANAGER");
         subtitle.setTextColor(Color.rgb(143, 162, 189));
         subtitle.setTextSize(9);
         titles.addView(name);
@@ -103,7 +103,7 @@ public class MainActivity extends Activity {
         status.setTextColor(Color.rgb(161, 184, 215));
         status.setTextSize(11);
         status.setPadding(dp(14), dp(7), dp(14), dp(7));
-        status.setBackgroundColor(Color.rgb(14, 26, 44));
+        status.setBackgroundColor(Color.rgb(30, 14, 56));
         root.addView(status);
 
         web = new WebView(this);
@@ -140,7 +140,7 @@ public class MainActivity extends Activity {
 
             @Override
             public void onPageStarted(WebView view, String url, android.graphics.Bitmap icon) {
-                status.setText("Đang mở TIDEUS Host…");
+                status.setText("Đang mở Zayvrix Host…");
             }
 
             @Override
@@ -207,8 +207,8 @@ public class MainActivity extends Activity {
         box.addView(input, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         new AlertDialog.Builder(this)
-                .setTitle("Kết nối TIDEUS Host")
-                .setMessage("Nhập IP máy tính đang chạy AndroidBox và TIDEUS Host. Ví dụ: 192.168.1.7:8765")
+                .setTitle("Kết nối Zayvrix Host")
+                .setMessage("Nhập IP máy tính đang chạy AndroidBox và Zayvrix Host. Ví dụ: 192.168.1.7:8765")
                 .setView(box)
                 .setNegativeButton("Hủy", (dialog, which) -> {
                     if (hostUrl.isEmpty()) status.setText("Chưa kết nối Host.");
