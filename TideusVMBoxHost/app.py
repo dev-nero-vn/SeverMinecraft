@@ -155,7 +155,7 @@ def guest_net_bytes(instance) -> tuple[int, int]:
 def metrics_sync(vm_id: str) -> dict[str, Any]:
     instance = find_instance(vm_id)
     if vm_state(instance) != "online":
-        return {"ping_ms": None, "download_mbps": 0, "upload_mbps": 0, "packet_loss": None, "sampled": False}
+        return {"ping_ms": None, "download_mbps": 0, "upload_mbps": 0, "sampled": False}
     now = time.monotonic()
     rx, tx = guest_net_bytes(instance)
     old = _METRICS.get(vm_id)
@@ -173,7 +173,7 @@ def metrics_sync(vm_id: str) -> dict[str, Any]:
     return {
         "ping_ms": round(ping, 1) if ping is not None else None,
         "download_mbps": round(down, 2), "upload_mbps": round(up, 2),
-        "packet_loss": 0 if ping is not None else 100, "sampled": old is not None,
+        "sampled": old is not None,
     }
 
 
