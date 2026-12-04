@@ -154,6 +154,40 @@ public class MainActivity extends Activity {
         descLp.topMargin = dp(7);
         body.addView(desc, descLp);
 
+        // Hardware virtualization belongs to the remote Cloud host, not the controller handset.
+        LinearLayout virtualizationCard = vertical();
+        virtualizationCard.setPadding(dp(13), dp(12), dp(13), dp(12));
+        virtualizationCard.setBackground(shape(PANEL2, Color.rgb(74, 57, 111), 15));
+        LinearLayout.LayoutParams virtualizationLp = new LinearLayout.LayoutParams(-1, -2);
+        virtualizationLp.topMargin = dp(14);
+        body.addView(virtualizationCard, virtualizationLp);
+
+        TextView virtualizationChip = text("ẢO HÓA BẰNG PHẦN CỨNG", 10, Color.WHITE, true);
+        virtualizationChip.setLetterSpacing(0.04f);
+        virtualizationChip.setPadding(dp(10), dp(7), dp(10), dp(7));
+        virtualizationChip.setBackground(shape(Color.rgb(85, 48, 132), Color.rgb(139, 91, 205), 20));
+        LinearLayout.LayoutParams chipLp = new LinearLayout.LayoutParams(-2, -2);
+        chipLp.bottomMargin = dp(8);
+        virtualizationCard.addView(virtualizationChip, chipLp);
+
+        TextView cloudVirtualizationTitle = text("Tính toán trên Cloud Host", 14, Color.WHITE, true);
+        virtualizationCard.addView(cloudVirtualizationTitle);
+        TextView cloudVirtualizationBody = text(
+                "Theo thiết kế Zayvrix, Android Box chạy trên máy chủ Cloud Linux và dùng khả năng ảo hóa phần cứng của máy chủ (ví dụ KVM/QEMU). CPU/SoC của điện thoại chỉ phục vụ hiển thị luồng hình ảnh và gửi thao tác, không phải CPU chạy Android ảo.",
+                11, MUTED, false);
+        cloudVirtualizationBody.setLineSpacing(dp(3), 1f);
+        LinearLayout.LayoutParams cloudBodyLp = new LinearLayout.LayoutParams(-1, -2);
+        cloudBodyLp.topMargin = dp(5);
+        virtualizationCard.addView(cloudVirtualizationBody, cloudBodyLp);
+
+        TextView droidVmNote = text(
+                "Khác với DroidVM chạy trực tiếp trên điện thoại: DroidVM yêu cầu root, Android 13+ và thiết bị ARM64 có hỗ trợ KVM, Gunyah hoặc GenieZone. Tài liệu của dự án nêu chủ yếu các nền tảng SoC cao cấp như Snapdragon 8 Gen 3+ hoặc Dimensity 9000+. Những yêu cầu này không áp dụng cho điện thoại chỉ dùng Zayvrix làm bộ điều khiển.",
+                10, Color.rgb(186, 174, 207), false);
+        droidVmNote.setLineSpacing(dp(3), 1f);
+        LinearLayout.LayoutParams droidNoteLp = new LinearLayout.LayoutParams(-1, -2);
+        droidNoteLp.topMargin = dp(8);
+        virtualizationCard.addView(droidVmNote, droidNoteLp);
+
         LinearLayout statusCard = vertical();
         statusCard.setPadding(dp(14), dp(13), dp(14), dp(13));
         statusCard.setBackground(shape(PANEL2, Color.rgb(55, 47, 83), 16));
