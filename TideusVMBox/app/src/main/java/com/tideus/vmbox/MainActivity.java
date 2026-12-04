@@ -326,16 +326,190 @@ public class MainActivity extends Activity {
     private EditText field(String hint,String value){EditText e=new EditText(this);e.setSingleLine(true);e.setTextSize(14);e.setTextColor(INK);e.setHintTextColor(MUTED);e.setHint(hint);e.setText(value);e.setPadding(dp(12),0,dp(12),0);e.setBackground(shape(0xFFF8FAFD,12,LINE));return e;}
     private Spinner spinner(String[] entries){Spinner s=new Spinner(this);ArrayAdapter<String>a=new ArrayAdapter<>(this,android.R.layout.simple_spinner_item,entries);a.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);s.setAdapter(a);s.setBackground(shape(0xFFF8FAFD,12,LINE));return s;}
     private void viewerPage(){
-        JSONObject vm=getDevice(prefs.getInt("active_device",0));
-        String title=vm==null?"Cloud Phone":vm.optString("name","Cloud Phone");
-        heading("REMOTE SCREEN",title,"Màn hình này sẽ hiển thị Android đang chạy trên máy chủ.");
-        LinearLayout screen=col();screen.setGravity(Gravity.CENTER);screen.setPadding(dp(18),dp(40),dp(18),dp(40));screen.setBackground(shape(0xFF182236,22,0));
-        addText(screen,"▣",42,0xFF91B9FF,true,8);addText(screen,"Chưa có luồng hình ảnh",17,WHITE,true,7);
-        addText(screen,"Cloud Host chưa kết nối. Khi kết nối, màn hình Android thật sẽ được truyền về đây qua phiên điều khiển an toàn.",12,0xFFC0CAD8,false,0);content.addView(screen);gap(content,12);
-        LinearLayout controls=row();TextView key=btn("⌨ Bàn phím",false),refresh=btn("↻ Kết nối lại",false);
-        key.setOnClickListener(v->toast("Bàn phím ảo sẽ được bật khi có phiên remote."));refresh.setOnClickListener(v->cloudRequired());
-        controls.addView(key,new LinearLayout.LayoutParams(0,dp(44),1));LinearLayout.LayoutParams q=new LinearLayout.LayoutParams(0,dp(44),1);q.leftMargin=dp(8);controls.addView(refresh,q);content.addView(controls);
-        TextView back=btn("←  Về danh sách máy",false);back.setOnClickListener(v->show("devices"));content.addView(back,lp(-1,46));footer();
+        final int activeIndex=prefs.getInt("active_device",0);
+        final JSONObject vm=getDevice(activeIndex);
+        if(vm==null){
+            heading("REMOTE SCREEN","Chưa chọn máy","Hãy chọn một cloud phone từ danh sách.");
+            TextView back=btn("Về danh sách",true);back.setOnClickListener(v->show("devices"));content.addView(back);
+            return;
+        }
+        final String vmId=vm.optString("id","vm-"+activeIndex);
+        final String title=vm.optString("name","Cloud Phone");
+        final String qualityKey="quality_"+vmId;
+        final String modeKey="control_mode_"+vmId;
+        final String quality=prefs.getString(qualityKey,"Auto");
+        final boolean proMode=prefs.getBoolean(modeKey,true);
+
+        LinearLayout top=row();
+        top.addView(txt("CLOUD PHONE  /  REMOTE",10,BLUE,true),new LinearLayout.LayoutParams(0,-2,1));
+        top.addView(pill("● CHỜ CLOUD",0xFF9A681F,0xFFFFF1D8));
+        content.addView(top);gap(content,6);
+        addText(content,title,23,INK,true,3);
+        addText(content,"ID: "+vmId.substring(0,Math.min(8,vmId.length()))+"  •  "+vm.optString("os","Android"),10,MUTED,false,10);
+
+        LinearLayout preview=col();
+        preview.setGravity(Gravity.CENTER);
+        preview.setPadding(dp(14),dp(16),dp(14),dp(16));
+        preview.setBackground(gradient(0xFF18243B,0xFF253A5A,22));
+        LinearLayout phone=col();
+        phone.setGravity(Gravity.CENTER);
+        phone.setPadding(dp(8),dp(9),dp(8),dp(9));
+        phone.setBackground(shape(0xFF0E1728,22,0));
+        LinearLayout display=col();
+        display.setGravity(Gravity.CENTER);
+        display.setPadding(dp(15),dp(28),dp(15),dp(28));
+        display.setBackground(gradient(0xFFEEF3FF,0xFFE4ECF8,15));
+        TextView android=txt("ANDROID CLOUD",11,0xFF40577B,true);android.setGravity(Gravity.CENTER);display.addView(android);
+        gap(display,18);
+        TextView cloud=txt("☁",38,BLUE,true);cloud.setGravity(Gravity.CENTER);display.addView(cloud);
+        gap(display,8);
+        addText(display,"ĐANG CHỜ KẾT NỐI",12,INK,true,5);
+        addText(display,"Màn hình Android thật sẽ xuất hiện tại đây khi Cloud Host cấp phiên stream.",10,MUTED,false,0);
+        phone.addView(display,lp(230,290));
+        preview.addView(phone,lp(246,-2));
+        gap(preview,10);
+        addText(preview,"PREVIEW  •  "+quality+"  •  "+(proMode?"PRO CONTROL":"SIMPLE CONTROL"),9,0xFFC6D5F2,true,0);
+        content.addView(preview,lp(-1,-2));gap(content,12);
+
+        LinearLayout metrics=card();
+        LinearLayout metricRow=row();
+        metricRow.addView(metric("PING","—","ms"),new LinearLayout.LayoutParams(0,-2,1));
+        metricRow.addView(metric("STREAM FPS","—","FPS"),new LinearLayout.LayoutParams(0,-2,1));
+        metricRow.addView(metric("BITRATE","Auto","Mbps"),new LinearLayout.LayoutParams(0,-2,1));
+        metrics.addView(metricRow);
+        gap(metrics,9);
+        addText(metrics,"Mạng điều khiển: "+clientNetworkSummary(),10,BLUE,true,2);
+        addText(metrics,"Mạng Internet của VM: "+vm.optString("network_mode","Tự động theo Cloud Host"),10,MUTED,false,0);
+        content.addView(metrics);gap(content,12);
+
+        LinearLayout actions=card();
+        addText(actions,"THAO TÁC NHANH",11,INK,true,9);
+        LinearLayout first=row();
+        first.addView(tool("⌂","Home",()->remoteAction("Home")),new LinearLayout.LayoutParams(0,dp(66),1));
+        first.addView(tool("‹","Back",()->remoteAction("Back")),new LinearLayout.LayoutParams(0,dp(66),1));
+        first.addView(tool("▢","Recent",()->remoteAction("Recent apps")),new LinearLayout.LayoutParams(0,dp(66),1));
+        first.addView(tool("⟳","Rotate",()->remoteAction("Rotate")),new LinearLayout.LayoutParams(0,dp(66),1));
+        actions.addView(first);gap(actions,8);
+        LinearLayout second=row();
+        second.addView(tool("⌨","Keyboard",()->remoteAction("Keyboard")),new LinearLayout.LayoutParams(0,dp(66),1));
+        second.addView(tool("▧","Screenshot",()->remoteAction("Screenshot")),new LinearLayout.LayoutParams(0,dp(66),1));
+        second.addView(tool("▤","Clipboard",()->remoteAction("Clipboard")),new LinearLayout.LayoutParams(0,dp(66),1));
+        second.addView(tool("⇧","Upload",()->remoteAction("Upload file")),new LinearLayout.LayoutParams(0,dp(66),1));
+        actions.addView(second);gap(actions,8);
+        LinearLayout third=row();
+        third.addView(tool("⛶","Fullscreen",()->remoteAction("Fullscreen")),new LinearLayout.LayoutParams(0,dp(66),1));
+        third.addView(tool("↻","Reconnect",()->remoteAction("Reconnect stream")),new LinearLayout.LayoutParams(0,dp(66),1));
+        third.addView(tool("⚙","VM settings",()->editVmSettings(activeIndex)),new LinearLayout.LayoutParams(0,dp(66),1));
+        third.addView(tool("⋯","More",()->showRemoteMenu(activeIndex)),new LinearLayout.LayoutParams(0,dp(66),1));
+        actions.addView(third);
+        content.addView(actions);gap(content,12);
+
+        LinearLayout preferences=card();
+        addText(preferences,"ĐIỀU CHỈNH KẾT NỐI",11,INK,true,8);
+        LinearLayout qualityRow=row();
+        LinearLayout qText=col();
+        addText(qText,"Chất lượng truyền màn hình",13,INK,true,2);
+        addText(qText,"Tự động theo đường truyền điện thoại",10,MUTED,false,0);
+        qualityRow.addView(qText,new LinearLayout.LayoutParams(0,-2,1));
+        TextView qualityButton=btn(quality+"  ▾",true);
+        qualityButton.setOnClickListener(v->chooseQuality(vmId));
+        qualityRow.addView(qualityButton,lp(112,42));preferences.addView(qualityRow);gap(preferences,10);
+        LinearLayout modeRow=row();
+        LinearLayout mText=col();addText(mText,"Chế độ điều khiển",13,INK,true,2);addText(mText,"Simple hoặc Professional toolbar",10,MUTED,false,0);
+        modeRow.addView(mText,new LinearLayout.LayoutParams(0,-2,1));
+        TextView mode=btn(proMode?"Professional":"Simple",false);
+        mode.setOnClickListener(v->{prefs.edit().putBoolean(modeKey,!prefs.getBoolean(modeKey,true)).apply();viewerPage();});
+        modeRow.addView(mode,lp(122,42));preferences.addView(modeRow);
+        content.addView(preferences);gap(content,12);
+
+        TextView back=btn("←  Danh sách Cloud Phone",false);
+        back.setOnClickListener(v->show("devices"));content.addView(back,lp(-1,46));
+        notice(content,"ĐỘ MƯỢT PHỤ THUỘC HAI ĐƯỜNG MẠNG",
+            "Mạng Internet riêng của VM ảnh hưởng tải ứng dụng và hoạt động bên trong Android. Mạng điện thoại của bạn cùng độ trễ tới Cloud Host ảnh hưởng độ mượt khi xem và điều khiển từ xa. CPU/GPU của host và bộ mã hóa cũng ảnh hưởng FPS.");
+        footer();
+    }
+    private LinearLayout metric(String label,String value,String unit){
+        LinearLayout c=col();c.setGravity(Gravity.CENTER);
+        addText(c,label,8,MUTED,true,3);
+        TextView v=txt(value,17,INK,true);v.setGravity(Gravity.CENTER);c.addView(v);
+        TextView u=txt(unit,8,MUTED,false);u.setGravity(Gravity.CENTER);c.addView(u);
+        return c;
+    }
+    private LinearLayout tool(String symbol,String label,Runnable action){
+        LinearLayout box=col();box.setGravity(Gravity.CENTER);
+        box.setPadding(dp(3),dp(7),dp(3),dp(5));box.setBackground(shape(0xFFF3F6FB,12,0));
+        TextView icon=txt(symbol,20,BLUE,true);icon.setGravity(Gravity.CENTER);box.addView(icon);
+        TextView text=txt(label,9,INK,true);text.setGravity(Gravity.CENTER);box.addView(text);
+        box.setOnClickListener(v->action.run());
+        return box;
+    }
+    private String clientNetworkSummary(){
+        try{
+            android.net.ConnectivityManager cm=(android.net.ConnectivityManager)getSystemService(CONNECTIVITY_SERVICE);
+            if(cm==null)return "Không xác định";
+            android.net.Network network=cm.getActiveNetwork();
+            android.net.NetworkCapabilities caps=cm.getNetworkCapabilities(network);
+            if(caps==null)return "Mất kết nối";
+            String type=caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI)?"Wi-Fi":
+                caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_CELLULAR)?"4G/5G":
+                caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_ETHERNET)?"Ethernet":"Internet";
+            int mbps=caps.getLinkDownstreamBandwidthKbps()/1000;
+            return type+(mbps>0?"  •  ước tính "+mbps+" Mbps":"");
+        }catch(Exception e){return "Không xác định";}
+    }
+    private void chooseQuality(String vmId){
+        String[] values={"Auto","240p","360p","480p","720p","1080p"};
+        String key="quality_"+vmId;
+        String current=prefs.getString(key,"Auto");
+        int selected=0;for(int i=0;i<values.length;i++)if(values[i].equals(current))selected=i;
+        new AlertDialog.Builder(this).setTitle("Chất lượng stream")
+            .setSingleChoiceItems(values,selected,(d,w)->{prefs.edit().putString(key,values[w]).apply();d.dismiss();viewerPage();})
+            .setNegativeButton("Đóng",null).show();
+    }
+    private void remoteAction(String action){
+        new AlertDialog.Builder(this).setTitle(action)
+            .setMessage("Chưa có Cloud Host/remote-control channel nên lệnh chưa được gửi tới Android VM. Nút điều khiển sẽ hoạt động thật sau khi kết nối backend.")
+            .setPositiveButton("Đã hiểu",null).show();
+    }
+    private void showRemoteMenu(int index){
+        new AlertDialog.Builder(this).setTitle("Công cụ Cloud Phone")
+            .setItems(new String[]{"Khởi động lại máy","Tắt máy","Chỉnh mạng VM","Cấu hình RAM và ổ đĩa","Chế độ điều khiển","Thoát điều khiển"},(d,w)->{
+                if(w==0)remoteAction("Khởi động lại");
+                else if(w==1)remoteAction("Tắt máy");
+                else if(w==2)editVmSettings(index);
+                else if(w==3)editVmSettings(index);
+                else if(w==4){String id=getDevice(index).optString("id","");String k="control_mode_"+id;prefs.edit().putBoolean(k,!prefs.getBoolean(k,true)).apply();viewerPage();}
+                else show("devices");
+            }).show();
+    }
+    private void editVmSettings(int index){
+        JSONObject vm=getDevice(index);if(vm==null)return;
+        String[] options={"Đổi tên máy","Cài đặt mạng riêng","Duy trì chạy 24/7","Xem thông số máy"};
+        new AlertDialog.Builder(this).setTitle(vm.optString("name"))
+            .setItems(options,(d,w)->{
+                if(w==0)renameDevice(index);
+                else if(w==1)editVmNetwork(index);
+                else if(w==2){
+                    try{vm.put("always_on",!vm.optBoolean("always_on",false));persist();viewerPage();}
+                    catch(Exception ignored){}
+                }else{
+                    new AlertDialog.Builder(this).setTitle("Thông số VM")
+                        .setMessage("CPU: "+vm.optInt("cpu",4)+" Core\nRAM: "+vm.optInt("ram",6)+" GB\nỔ đĩa cloud: "+vm.optInt("disk",32)+" GB\nMạng VM: "+vm.optString("network_mode","Tự động")+"\nChạy 24/7: "+(vm.optBoolean("always_on",false)?"Bật":"Tắt"))
+                        .setPositiveButton("OK",null).show();
+                }
+            }).show();
+    }
+    private void editVmNetwork(int index){
+        JSONObject vm=getDevice(index);if(vm==null)return;
+        String[] options={"Tự động theo Cloud Host","5 Mbps","10 Mbps","25 Mbps","50 Mbps","100 Mbps","Không giới hạn"};
+        int[] limits={0,5,10,25,50,100,-1};
+        String current=vm.optString("network_mode",options[0]);int selected=0;
+        for(int i=0;i<options.length;i++)if(options[i].equals(current))selected=i;
+        new AlertDialog.Builder(this).setTitle("Mạng riêng của VM")
+            .setSingleChoiceItems(options,selected,(d,w)->{
+                try{vm.put("network_mode",options[w]);vm.put("network_mbps",limits[w]);persist();d.dismiss();viewerPage();}
+                catch(Exception ignored){}
+            }).setNegativeButton("Hủy",null).show();
     }
     private void cloudPage(){
         heading("CLOUD DATA","Cloud & lưu trữ","Quản lý máy chủ, ổ đĩa VM và phiên làm việc.");
