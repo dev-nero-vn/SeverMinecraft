@@ -1,6 +1,6 @@
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $MyInvocation.MyCommand.Path
-$local = Join-Path $env:LOCALAPPDATA "TideusVMBox"
+$local = Join-Path $env:LOCALAPPDATA "Zayvrix"
 $src = Join-Path $local "Androidbox-src"
 New-Item -ItemType Directory -Force -Path $local | Out-Null
 if (-not (Get-Command git -ErrorAction SilentlyContinue)) { throw "Can Git for Windows trước." }
@@ -24,6 +24,6 @@ $python = Join-Path $venv "Scripts\python.exe"
 & $python -m pip install -r (Join-Path $root "requirements.txt")
 if ($LASTEXITCODE -ne 0) { throw "Cai thu vien that bai." }
 Write-Host ""
-Write-Host "TIDEUS VM BOX Host da cai xong." -ForegroundColor Green
+Write-Host "Zayvrix Host da cai xong." -ForegroundColor Green
 Write-Host "AndroidBox source: $src"
 Write-Host "Chay start-host.ps1 de mo bang quan ly."
