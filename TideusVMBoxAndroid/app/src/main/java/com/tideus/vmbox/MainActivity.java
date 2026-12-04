@@ -171,12 +171,26 @@ public class MainActivity extends Activity {
         SharedPreferences p = getSharedPreferences(PREFS, MODE_PRIVATE);
         boolean running = p.getBoolean("server_running", false);
         String urls = p.getString("lan_urls", "");
+        java.util.List<String> currentUrls = NodeServerService.getLanUrls();
+        if (!currentUrls.isEmpty()) {
+            StringBuilder latest = new StringBuilder();
+            for (String url : currentUrls) {
+                if (latest.length() > 0) latest.append("\\n");
+                latest.append(url);
+            }
+            urls = latest.toString();
+            p.edit().putString("lan_urls", urls).apply();
+        } else {
+            urls = "";
+        }
         String code = p.getString("pair_pin", "------");
         state.setText(running ? "● ZAYVRIX NODE ĐANG CHẠY" : "○ Máy chủ đã dừng");
         state.setTextColor(running ? Color.rgb(93, 224, 169) : Color.rgb(239, 153, 163));
-        address.setText(urls.isEmpty() ? "Chưa tìm thấy Wi-Fi/LAN. Kết nối mạng rồi làm mới." : urls);
+        address.setText(urls.isEmpty() ? "Chưa tìm thấy Wi-Fi/LAN. Kết nối mạng rồi thử lại." : urls);
         pin.setText("PIN ghép nối: " + code);
-        note.setText("Cổng 8765 · Android " + Build.VERSION.RELEASE + " · API " + Build.VERSION.SDK_INT);
+        boolean kvm = new java.io.File("/dev/kvm").canRead();
+        note.setText("Cổng 8765 · Android " + Build.VERSION.RELEASE + " · API " + Build.VERSION.SDK_INT
+                + " · KVM: " + (kvm ? "có thể truy cập" : "không khả dụng"));
     }
 
     private void copy(String value) {
