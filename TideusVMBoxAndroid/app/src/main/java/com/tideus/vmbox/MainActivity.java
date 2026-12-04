@@ -56,6 +56,10 @@ public class MainActivity extends Activity {
     private Button connectButton;
     private volatile boolean loading = false;
 
+    private interface IoTask {
+        void run() throws Exception;
+    }
+
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -309,7 +313,7 @@ public class MainActivity extends Activity {
         return json;
     }
 
-    private void onIo(Runnable task) {
+    private void onIo(IoTask task) {
         if (loading) return;
         loading = true;
         io.execute(() -> {
