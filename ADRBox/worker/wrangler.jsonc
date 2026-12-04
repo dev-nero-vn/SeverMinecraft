@@ -1,0 +1,20 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "adrbox-storage",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-04",
+  "workers_dev": true,
+  "observability": {
+    "enabled": true
+  },
+  "r2_buckets": [
+    {
+      "binding": "ADRBOX_BUCKET",
+      "bucket_name": "adrbox-data"
+    }
+  ],
+  "vars": {
+    "ADRBOX_MAX_BYTES": "8589934592",
+    "ADRBOX_MAX_OBJECT_BYTES": "8589934592"
+  }
+}
