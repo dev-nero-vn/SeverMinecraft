@@ -44,7 +44,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:14px;ma
 <script>
 let token=localStorage.getItem('tideus_host_token')||'',vms=[],current=null,ws=null,metricsTimer=null,quality=720,lastBlob='';
 let autoPairPin=new URLSearchParams(location.search).get('pair_pin')||'';
-if(/^\\d{6}$/.test(autoPairPin)){token='';localStorage.removeItem('tideus_host_token');history.replaceState(null,'',location.pathname)}else{autoPairPin=''}
+if(/^[0-9]{6}$/.test(autoPairPin)){token='';localStorage.removeItem('tideus_host_token');history.replaceState(null,'',location.pathname)}else{autoPairPin=''}
 const $=id=>document.getElementById(id);
 function toast(s){let el=document.createElement('div');el.className='toast';el.textContent=s;document.body.appendChild(el);setTimeout(()=>el.remove(),3300)}
 async function api(path,opts={}){opts.headers={...(opts.headers||{}),...(token?{Authorization:'Bearer '+token}:{})};let r=await fetch(path,opts);let j;try{j=await r.json()}catch{j={detail:r.statusText}}if(!r.ok)throw Error(j.detail||'Lỗi kết nối');return j}
