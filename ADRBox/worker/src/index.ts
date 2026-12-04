@@ -245,10 +245,20 @@ async function handleMultipart(request: Request, env: Env, url: URL): Promise<Re
   }
 
   if (request.method === "POST" && action === "complete") {
-    let body: { parts?: Array<{ partNumber: number; etag: string }> };
+    let body: { parts?: Array<{ partNumber: number; etag: string }>; expected_size_bytes?: number };
     try { body = await request.json(); } catch { return error("Expected JSON body"); }
+    const expected = Number(body.expected_size_bytes);
+    if (!Number.isSafeInteger(expected) || expected <= 0 || expected > objectLimit(env)) {
+      return error("Multipart expected_size_bytes is missing or invalid");
+    }
     if (!Array.isArray(body.parts) || body.parts.length < 1 || body.parts.length > 10000) {
       return error("Invalid multipart parts list");
+    }
+    const oldObject = await env.ADRBOX_BUCKET.head(file.key);
+    const usage = await measureBucket(env.ADRBOX_BUCKET);
+    if (!usage.complete || usage.bytes - (oldObject?.size || 0) + expected > totalLimit(env)) {
+      await env.ADRBOX_BUCKET.resumeMultipartUpload(file.key, uploadId).abort();
+      return error("ADRBox storage safety limit reached; multipart upload was aborted", 413);
     }
     const parts = body.parts.map(part => ({
       partNumber: Number(part.partNumber),
@@ -259,6 +269,10 @@ async function handleMultipart(request: Request, env: Env, url: URL): Promise<Re
     }
     const upload = env.ADRBOX_BUCKET.resumeMultipartUpload(file.key, uploadId);
     const result = await upload.complete(parts);
+    if (result.size !== expected) {
+      await env.ADRBOX_BUCKET.delete(file.key);
+      return error("Uploaded size did not match expected size; object was removed", 400);
+    }
     return responseJson({ status: "stored", path: file.key, size_bytes: result.size, etag: result.httpEtag });
   }
 
