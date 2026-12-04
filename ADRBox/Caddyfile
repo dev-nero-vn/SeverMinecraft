@@ -1,0 +1,4 @@
+{$ADRBOX_DOMAIN} {
+    encode zstd gzip
+    reverse_proxy adrbox:8787
+}
