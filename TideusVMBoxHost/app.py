@@ -13,7 +13,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-from fastapi import FastAPI, File, Header, HTTPException, UploadFile, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, File, Header, HTTPException, Request, UploadFile, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
@@ -41,7 +41,7 @@ if not BOX_SOURCE:
 
 _BOX: dict[str, Any] | None = None
 _SESSIONS: dict[str, "LiveSession"] = {}
-_METRICS: dict[str, tuple[float, int, int]] = {}
+_METRICS: dict[str, tuple[float, int, int]] = {}\n_PAIR_TRIES: dict[str, int] = {}
 app = FastAPI(title="TIDEUS VM BOX Host", version="0.5.0")
 
 
@@ -297,9 +297,15 @@ async def get_host():
 
 
 @app.post("/api/pair")
-async def pair(data: PairRequest):
+async def pair(data: PairRequest, request: Request):
+    peer = request.client.host if request.client else "unknown"
+    tries = _PAIR_TRIES.get(peer, 0)
+    if tries >= 5:
+        raise HTTPException(429, "Đã thử ghép nối quá nhiều lần. Khởi động lại Host để tạo mã mới.")
     if not secrets.compare_digest(data.pin, PAIR_PIN):
+        _PAIR_TRIES[peer] = tries + 1
         raise HTTPException(401, "Mã ghép nối không đúng. Kiểm tra mã mới trên máy chủ.")
+    _PAIR_TRIES.pop(peer, None)
     return {"token": AUTH_TOKEN}
 
 
