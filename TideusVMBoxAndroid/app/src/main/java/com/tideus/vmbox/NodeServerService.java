@@ -27,6 +27,7 @@ import java.io.InputStreamReader;
 import java.io.OutputStream;
 import java.net.Inet4Address;
 import java.net.InetAddress;
+import java.net.InetSocketAddress;
 import java.net.NetworkInterface;
 import java.net.ServerSocket;
 import java.net.Socket;
@@ -49,7 +50,7 @@ public class NodeServerService extends Service {
 
     private final SecureRandom random = new SecureRandom();
     private final Map<String, Integer> pairAttempts = new ConcurrentHashMap<>();
-    private final ExecutorService clients = Executors.newCachedThreadPool();
+    private final ExecutorService clients = Executors.newFixedThreadPool(4);
     private volatile boolean running = false;
     private volatile ServerSocket serverSocket;
     private Thread acceptThread;
@@ -111,7 +112,7 @@ public class NodeServerService extends Service {
                 ? new Notification.Builder(this, CHANNEL)
                 : new Notification.Builder(this);
         String firstUrl = getLanUrls().isEmpty() ? "Chờ kết nối mạng" : getLanUrls().get(0);
-        return builder.setSmallIcon(R.drawable.zayvrix_icon)
+        return builder.setSmallIcon(R.drawable.ic_node_notification)
                 .setContentTitle("Zayvrix Node đang chạy")
                 .setContentText(firstUrl + " · PIN " + pairingPin)
                 .setContentIntent(pending)
@@ -151,8 +152,10 @@ public class NodeServerService extends Service {
     private synchronized void startListener() {
         if (running) return;
         try {
-            serverSocket = new ServerSocket(PORT);
-            serverSocket.setReuseAddress(true);
+            ServerSocket listener = new ServerSocket();
+            listener.setReuseAddress(true);
+            listener.bind(new InetSocketAddress(PORT));
+            serverSocket = listener;
             running = true;
             getPreferences().edit().putBoolean("server_running", true).apply();
             acceptThread = new Thread(() -> {
@@ -398,7 +401,7 @@ public class NodeServerService extends Service {
                 + "if(token)load();</script></html>";
     }
 
-    private java.util.List<String> getLanUrls() {
+    public static java.util.List<String> getLanUrls() {
         java.util.List<String> urls = new java.util.ArrayList<>();
         try {
             Enumeration<NetworkInterface> interfaces = NetworkInterface.getNetworkInterfaces();
