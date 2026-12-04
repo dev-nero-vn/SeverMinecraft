@@ -109,7 +109,8 @@ def start_vm_sync(vm_id: str) -> dict[str, Any]:
     machine = box["emulator"].Emulator(instance)
     if not machine.running():
         machine = box["cli"].start_here(instance)
-    box["cli"].wait_until([machine], lambda item: item.booted(), 300, "đã khởi động")
+    box["cli"].wait_until([instance], box["cli"].booted, 300, "đã khởi động")
+    machine = box["emulator"].Emulator(instance)
     box["cli"].after_boot(machine)
     return vm_payload(instance)
 
