@@ -31,6 +31,7 @@ public class MainActivity extends Activity {
     private TextView hostLabel;
     private Button connectButton;
     private String hostUrl = "";
+    private String pairingPin = "";
     private ValueCallback<Uri[]> uploadCallback;
 
     @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
@@ -41,9 +42,11 @@ public class MainActivity extends Activity {
         getWindow().setNavigationBarColor(Color.rgb(8, 13, 24));
         prefs = getSharedPreferences("zayvrix_vm_box", MODE_PRIVATE);
         hostUrl = prefs.getString("host_url", "");
+        applyConnectIntent(getIntent());
         buildLayout();
         configureWebView();
         updateHostLabels();
+        if (!statusMessage.isEmpty()) status.setText(statusMessage);
         if (hostUrl.isEmpty()) {
             askForHost();
         } else {
@@ -233,7 +236,46 @@ public class MainActivity extends Activity {
     private void loadHost() {
         if (hostUrl.isEmpty()) return;
         status.setText("Đang kết nối " + hostUrl);
-        web.loadUrl(hostUrl);
+        Uri.Builder target = Uri.parse(hostUrl).buildUpon();
+        if (!pairingPin.isEmpty()) {
+            target.appendQueryParameter("pair_pin", pairingPin);
+            pairingPin = "";
+        }
+        web.loadUrl(target.build().toString());
+    }
+
+    private void applyConnectIntent(Intent intent) {
+        if (intent == null || intent.getData() == null) return;
+        Uri link = intent.getData();
+        if (!"zayvrix".equalsIgnoreCase(link.getScheme())
+                || !"connect".equalsIgnoreCase(link.getHost())) return;
+        String host = link.getQueryParameter("host");
+        String pin = link.getQueryParameter("pin");
+        if (host == null || pin == null || !pin.matches("\\d{6}")) {
+            statusMessage = "Liên kết ghép nối Zayvrix không hợp lệ.";
+            return;
+        }
+        try {
+            hostUrl = normalizeHost(host);
+            pairingPin = pin;
+            prefs.edit().putString("host_url", hostUrl).apply();
+        } catch (IllegalArgumentException e) {
+            statusMessage = e.getMessage();
+        }
+    }
+
+    private String statusMessage = "";
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        String oldHost = hostUrl;
+        applyConnectIntent(intent);
+        if (!hostUrl.isEmpty() && (!hostUrl.equals(oldHost) || !pairingPin.isEmpty())) {
+            updateHostLabels();
+            loadHost();
+        }
     }
 
     @Override
