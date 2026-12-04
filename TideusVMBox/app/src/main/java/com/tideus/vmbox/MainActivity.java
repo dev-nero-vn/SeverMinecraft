@@ -152,6 +152,7 @@ public class MainActivity extends Activity {
         head.addView(titles,new LinearLayout.LayoutParams(0,-2,1));
         TextView more=txt("⋮",23,MUTED,true);more.setGravity(Gravity.CENTER);more.setOnClickListener(v->deviceMenu(index));head.addView(more,lp(28,34));outer.addView(head);gap(outer,11);
         LinearLayout screen=row();screen.setGravity(Gravity.CENTER);screen.setPadding(dp(12),dp(13),dp(12),dp(13));screen.setBackground(gradient(0xFFF0F3FF,0xFFE8F4F3,14));
+        screen.setOnClickListener(v->openDevice(index));
         LinearLayout phone=col();phone.setGravity(Gravity.CENTER);phone.setPadding(dp(10),dp(8),dp(10),dp(8));phone.setBackground(shape(0xFF26354B,16,0));
         LinearLayout display=col();display.setGravity(Gravity.CENTER);display.setPadding(dp(8),dp(9),dp(8),dp(9));display.setBackground(gradient(0xFFFDFEFF,0xFFE4EAF8,10));
         addText(display,"TIDEUS CLOUD",8,0xFF53627B,true,4);
@@ -272,7 +273,10 @@ public class MainActivity extends Activity {
             "Chạy liên tục cần Cloud Host có đủ tài nguyên hoạt động 24/24. Tổng tài nguyên cần thiết tăng theo số máy chạy cùng lúc và máy chủ/lưu trữ/băng thông có thể tính phí.");
         gap(content,12);
 
-        TextView save=btn("＋  Tạo "+amount[0]+" cấu hình độc lập",true);
+        TextView save=btn("＋  Lưu "+amount[0]+" cấu hình độc lập",true);
+        final TextView saveButton=save;
+        minus.setOnClickListener(v->{amount[0]=Math.max(1,amount[0]-1);count.setText(amount[0]+" máy");saveButton.setText("＋  Lưu "+amount[0]+" cấu hình độc lập");});
+        plus.setOnClickListener(v->{amount[0]=Math.min(20,amount[0]+1);count.setText(amount[0]+" máy");saveButton.setText("＋  Lưu "+amount[0]+" cấu hình độc lập");});
         save.setOnClickListener(v->{
             String base=name.getText().toString().trim();
             if(base.isEmpty()){toast("Nhập tên hoặc tiền tố máy.");return;}
@@ -308,7 +312,6 @@ public class MainActivity extends Activity {
             toast("Đã lưu "+total+" cấu hình máy độc lập.");
             show("devices");
         });
-        save.setText("＋  Lưu "+amount[0]+" cấu hình độc lập");
         content.addView(save,lp(-1,50));
         footer();
     }
