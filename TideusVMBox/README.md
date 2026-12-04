@@ -1,22 +1,31 @@
 # TIDEUS VM BOX
 
-An Android cloud-phone manager UI inspired by the multi-device management pattern used by cloud-phone apps such as UGPhone. This is an original interface and implementation, not a copy of UGPhone assets or branding.
+An original Android cloud-phone manager interface inspired by common cloud-phone workflows. It does not use UGPhone or Redfinger branding or assets.
 
-## Included in UI Foundation 0.2.0
+## UI 0.4.0
 
-- Device dashboard with multiple cloud-phone cards and preview placeholders.
-- Add one or batch-create up to 20 separate VM configuration drafts.
-- Per-device rename, duplicate, and delete actions.
-- Search and filter entry points, multi-select and group-control entry point.
-- Remote screen / controller placeholder.
-- Cloud storage and server setup screens.
-- Persistent local draft list using Android SharedPreferences.
+- Cloud-phone dashboard with multiple independent VM configuration cards.
+- Tap a device preview or its open button to enter a dedicated remote-control room.
+- Create up to 20 VM configuration drafts in one batch.
+- Per-VM CPU, RAM (2–32 GB), remote disk (16–512 GB), Android version, virtual network profile and 24/7 preference.
+- Per-device actions: rename, duplicate, delete configuration, view details and change VM network profile.
+- Remote-control toolbar layout: Home, Back, Recent, Rotate, Keyboard, Screenshot, Clipboard, Upload, Fullscreen, Reconnect, VM Settings and More.
+- Stream quality preference: Auto, 240p, 360p, 480p, 720p and 1080p.
+- Simple / Professional control layout preference.
+- Client network type and approximate downstream link capacity display.
+- Cloud storage and backend configuration screens.
 
-## Honest current status
+## Important implementation status
 
-This build is a **client UI foundation**, not a deployed cloud-phone service. VM cards represent local configuration drafts and are clearly marked **CHỜ CLOUD HOST**. It does not claim that an Android VM is running, nor does it silently provision billable resources.
+This is the **Android client UI foundation**, not a deployed cloud-phone service. VM cards are local configuration drafts labelled as waiting for Cloud Host. The remote screen is a preview placeholder; remote control commands, live video, actual resource provisioning and 24/7 execution are not active until the Cloud Host, control API, VM workers and streaming channel are deployed.
 
-A real cloud phone needs a separate backend/control plane, Android VM worker hosts with compatible virtualization, remote block/object storage, user isolation, authentication, quotas, and a low-latency remote display/input channel (for example WebRTC). Full VM images and guest disks must remain on remote storage. The phone still consumes bandwidth for the live stream, and cloud compute/storage/egress may cost money.
+The VM's own virtual NIC/internet bandwidth and the phone's network path used for remote video/control are separate:
+- VM NIC bandwidth affects downloads and network activity inside that Android VM.
+- Phone-to-cloud route, latency, jitter, server uplink and video encoding affect remote-control responsiveness and stream quality.
+
+Selecting Auto/240p–1080p currently saves a client preference. It will control real stream bitrate/resolution only after a streaming backend is connected.
+
+Cloud CPU, RAM, disk, outbound bandwidth, relay and persistent 24/7 runtime can incur charges. Provisioning must require clear confirmation and quotas. The app still uses a small amount of local storage/cache and uses internet data while streaming.
 
 ## Build APK
 
@@ -28,5 +37,5 @@ The workflow runs `gradle assembleDebug` and uploads:
 ## Project layout
 
 - `app/` Android native Java application
-- `ARCHITECTURE.md` planned cloud architecture and API contract
+- `ARCHITECTURE.md` cloud architecture and planned API contract
 - `.github/workflows/build-tideus-vm-box.yml` automated debug APK build
