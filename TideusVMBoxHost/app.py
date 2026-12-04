@@ -577,7 +577,9 @@ async def vm_stream(websocket: WebSocket, vm_id: str):
 async def on_startup():
     print("\\n[Zayvrix] Host đang chạy.")
     print(f"[Zayvrix] Mã ghép nối 6 số: {PAIR_PIN}")
-    print("[Zayvrix] Trên điện thoại mở http://IP-MAY-CHU:8765")
+    info = host_info()
+    print("[Zayvrix] Dashboard trên PC: http://127.0.0.1:8765")
+    print(f"[Zayvrix] Điện thoại cùng Wi-Fi: http://{info['ip']}:8765")
     try:
         items = await run_in_threadpool(current_instances)
         for item in items:
