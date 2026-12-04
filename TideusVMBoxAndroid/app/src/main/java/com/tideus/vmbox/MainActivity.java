@@ -742,10 +742,9 @@ public class MainActivity extends Activity {
         Uri selected = data.getData();
         onIo(() -> {
             uploadCloudFile(selected);
-            main.post(() -> {
-                Toast.makeText(this, "Đã tải tệp lên Cloud", Toast.LENGTH_LONG).show();
-                if (reloadHolder[0] != null) reloadHolder[0].run();
-            });
+            main.post(() -> Toast.makeText(this,
+                    "Đã tải tệp lên Cloud. Nhấn “Làm mới kho file” để cập nhật danh sách.",
+                    Toast.LENGTH_LONG).show());
         });
     }
 
