@@ -1,4 +1,5 @@
 name: Build Zayvrix Android Cloud APK
+# Android-only client build; no Windows Host workflow
 on:
   push:
     branches: [zayvrix-cloud-android]
