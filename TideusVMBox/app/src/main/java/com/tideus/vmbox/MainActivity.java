@@ -140,7 +140,8 @@ public class MainActivity extends Activity {
     private LinearLayout deviceCard(JSONObject o,int index){
         String name=o.optString("name","Cloud Phone "+(index+1));
         String os=o.optString("os","Android 16");
-        String spec=o.optInt("cpu",4)+" Core  •  "+o.optInt("ram",6)+" GB RAM  •  "+o.optInt("disk",32)+" GB";\n        boolean keepAlive=o.optBoolean("always_on",false);
+        String spec=o.optInt("cpu",4)+" Core  •  "+o.optInt("ram",6)+" GB RAM  •  "+o.optInt("disk",32)+" GB";
+        boolean keepAlive=o.optBoolean("always_on",false);
         LinearLayout outer=card();
         LinearLayout head=row();
         TextView checkbox=txt(selectionMode?(selected.contains(index)?"☑":"□"):"●",17,selectionMode?BLUE:0xFFB6C1D0,true);
