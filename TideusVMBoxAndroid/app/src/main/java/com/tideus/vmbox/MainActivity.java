@@ -54,7 +54,7 @@ public class MainActivity extends Activity {
     private TextView connectionText;
     private TextView summaryText;
     private Button connectButton;
-    private boolean loading = false;
+    private volatile boolean loading = false;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -474,7 +474,7 @@ public class MainActivity extends Activity {
             if (!consoleUrl.startsWith("https://")) throw new IllegalStateException("Cloud chưa trả về địa chỉ console HTTPS.");
             android.net.Uri u = android.net.Uri.parse(consoleUrl);
             android.net.Uri base = android.net.Uri.parse(cloudUrl);
-            if (!u.getHost().equalsIgnoreCase(base.getHost())) {
+            if (u.getHost() == null || !u.getHost().equalsIgnoreCase(base.getHost())) {
                 throw new IllegalStateException("Console phải nằm trên cùng miền Cloud đã kết nối.");
             }
             main.post(() -> showConsole(consoleUrl, name));
@@ -509,13 +509,12 @@ public class MainActivity extends Activity {
         wrap.addView(bar);
         wrap.addView(viewer, new LinearLayout.LayoutParams(-1, 0, 1));
         AlertDialog dialog = new AlertDialog.Builder(this).create();
-        close.setOnClickListener(v -> {
+        close.setOnClickListener(v -> dialog.dismiss());
+        dialog.setView(wrap);
+        dialog.setOnDismissListener(d -> {
             viewer.stopLoading();
             viewer.destroy();
-            dialog.dismiss();
         });
-        dialog.setView(wrap);
-        dialog.setOnDismissListener(d -> viewer.destroy());
         dialog.show();
         dialog.getWindow().setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
         viewer.loadUrl(url);
