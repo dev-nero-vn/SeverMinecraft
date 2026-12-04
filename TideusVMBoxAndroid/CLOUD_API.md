@@ -1,8 +1,8 @@
-# Zayvrix Cloud API contract v1
+# Zayvrix Cloud API contract v1.1
 
-The Android app is only a controller. This contract is for a separate remote Linux service; no Windows host is used.
+The Android app is a thin controller. Android guest disks and uploaded files are stored on the Cloud host/storage volume, never inside the installed app package. All public API traffic must use HTTPS.
 
-Base URL must be HTTPS. Every endpoint except health requires:
+Every endpoint except health requires:
 `Authorization: Bearer <access-token>`
 
 ## Health
@@ -13,20 +13,18 @@ Response:
 {"status":"ok","region":"region-label"}
 ```
 
-## List VMs
+## List and create Android VMs
 `GET /api/v1/vms`
 
 Response:
 ```json
 {"vms":[
   {"id":"vm_123","name":"Android-01","state":"running",
-   "cpu_cores":2,"ram_mb":4096,"disk_gb":32}
+   "cpu_cores":2,"ram_mb":4096,"disk_gb":32,
+   "disk_format":"qcow2","storage":"cloud"}
 ]}
 ```
 
-Allowed state values: `running`, `starting`, `stopped`, `error`.
-
-## Create VM
 `POST /api/v1/vms`
 
 Request:
@@ -38,44 +36,90 @@ Request:
 Response:
 ```json
 {"vm":{"id":"vm_123","name":"Android-01","state":"stopped",
-       "cpu_cores":2,"ram_mb":4096,"disk_gb":32}}
+       "cpu_cores":2,"ram_mb":4096,"disk_gb":32,
+       "disk_format":"qcow2","storage":"cloud"}}
 ```
 
-The Cloud service must check user quota and available server resources before creating any VM. Each VM's persistent system/data disk is a separate QCOW2 image. It may use the `.zvm` extension if the service always configures QEMU with `format=qcow2`; the file must remain on Cloud storage.
+The Cloud service must check account quota and actual host capacity before provisioning. Each VM gets a separate persistent QCOW2 virtual disk stored under a server-controlled per-user/per-VM directory or volume. The client receives an opaque VM ID, never a host filesystem path. QEMU attaches the volume as a virtual block device. The disk image must persist across stop/start and API process restarts.
 
-## Start / stop / delete
+The configured `disk_gb` is the guest-visible virtual capacity. Cloud quota accounting must reserve the configured capacity or enforce a documented physical-usage quota; it must not silently overcommit user storage.
+
+## VM lifecycle and console
 - `POST /api/v1/vms/{id}/start`
 - `POST /api/v1/vms/{id}/stop`
 - `DELETE /api/v1/vms/{id}`
+- `GET /api/v1/vms/{id}/metrics`
+- `GET /api/v1/vms/{id}/console`
 
-The delete endpoint permanently erases the VM disk and must only run after explicit user confirmation.
+Delete permanently erases the selected VM disk and must require explicit confirmation in the client.
 
-## Metrics
-`GET /api/v1/vms/{id}/metrics`
-
-Response:
+Metrics response:
 ```json
 {"ping_ms":35,"cpu_percent":14.2,"ram_used_mb":2110}
 ```
 
-Metrics should be measured on the Cloud host/guest; unavailable values should be null, never fabricated.
-
-## Console
-`GET /api/v1/vms/{id}/console`
-
-Response:
+Console response:
 ```json
 {"console_url":"https://cloud.example.com/console/session-ticket"}
 ```
 
-The URL must be a short-lived, single-purpose console ticket, scoped to that VM and user. It must be on the same HTTPS origin as the API. The console should use an authenticated VNC/WebSocket gateway (for example, noVNC + websockify) and must not expose raw QEMU VNC ports publicly.
+The console URL must be a short-lived, single-purpose ticket scoped to the authenticated user and VM. It must use an authenticated VNC/WebSocket gateway (for example, noVNC + websockify). Never expose raw QEMU VNC or ADB ports publicly.
+
+## Cloud storage quota
+`GET /api/v1/storage/usage`
+
+Response:
+```json
+{"used_bytes":1073741824,"total_bytes":10737418240,
+ "available_bytes":9663676416}
+```
+
+Values are account-scoped. The server is authoritative for quotas and usage.
+
+## Cloud file vault
+`GET /api/v1/storage/files`
+
+Response:
+```json
+{"files":[
+  {"id":"file_123","name":"backup.zip","size_bytes":5242880,
+   "content_type":"application/zip","created_at":"2026-12-04T10:00:00Z"}
+]}
+```
+
+Upload a file as a raw streaming request:
+- `POST /api/v1/storage/files?filename={url-encoded-name}`
+- `Content-Type: application/octet-stream`
+- `X-File-Name: {url-encoded-name}`
+- `Content-Length` when known, otherwise HTTP chunked transfer encoding
+- Body: raw file bytes, streamed in bounded chunks (the client uses a 64 KiB buffer)
+
+Response:
+```json
+{"file":{"id":"file_123","name":"backup.zip","size_bytes":5242880}}
+```
+
+The server must stream the request body to the user's storage volume/object store without buffering the complete file in RAM. Enforce upload-size limits, available quota, safe filename normalization, content scanning where appropriate, per-user isolation, and cleanup of incomplete uploads. Never trust a client-supplied storage path.
+
+Delete a user file:
+`DELETE /api/v1/storage/files/{fileId}`
+
+Optional streaming download endpoint:
+`GET /api/v1/storage/files/{fileId}/content`
+The response body is the raw file stream; authorize ownership before streaming.
+
+VM system disks and user-uploaded files are distinct storage objects. Do not list or allow deletion of a VM's active QCOW2 disk through the ordinary file-vault endpoint.
 
 ## Security and operations
-- Use TLS for all public traffic.
-- Store password hashes and tokens securely; never log access tokens.
-- Apply per-account VM quotas and CPU/RAM/storage limits.
-- Keep QEMU and VNC ports private; use one-time console tickets.
-- Use KVM only when the Linux host exposes a working virtualization device.
-- Run VMs as unprivileged per-VM processes with isolated storage and networking.
+- Use TLS for all public traffic; reject non-HTTPS URLs in the client.
+- Store password hashes and access tokens securely; never log access tokens.
+- Apply per-account VM quotas, storage quotas, and upload-size limits.
+- Keep QEMU, VNC, and ADB ports private; issue short-lived scoped console tickets.
+- Use KVM only when the Linux host exposes working virtualization support.
+- Run each VM as an unprivileged isolated process with its own storage and network namespace.
 - Persist VM metadata and disk images independently of the API process so API restarts do not stop guests.
+- The handset app still occupies its own installation/cache space and streaming consumes network data; only the Android guest disk and cloud vault contents are moved off-device.
 - Never promise 24/7 availability unless the Cloud host, storage, and network are provisioned and monitored continuously.
+
+## Implementation boundary
+This document defines the API contract. A compatible Cloud Linux service, VM worker, persistent storage backend, and authenticated streaming gateway must still be deployed before the app's Cloud actions work.
