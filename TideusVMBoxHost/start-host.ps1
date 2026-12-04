@@ -1,6 +1,6 @@
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $MyInvocation.MyCommand.Path
-$local = Join-Path $env:LOCALAPPDATA "TideusVMBox"
+$local = Join-Path $env:LOCALAPPDATA "Zayvrix"
 $src = Join-Path $local "Androidbox-src"
 $python = Join-Path $root ".venv\Scripts\python.exe"
 if (-not (Test-Path $python)) { throw "Chay install-host.ps1 truoc." }
@@ -8,5 +8,5 @@ if (-not (Test-Path (Join-Path $src "androidbox\__init__.py"))) { throw "Thieu A
 $env:TIDEUS_ANDROIDBOX_SOURCE = $src
 $env:PYTHONPATH = $src
 Set-Location $root
-Write-Host "TIDEUS VM BOX Host - khong dong cua so nay khi dang dung VM." -ForegroundColor Cyan
+Write-Host "Zayvrix Host - khong dong cua so nay khi dang dung VM." -ForegroundColor Cyan
 & $python -m uvicorn app:app --host 0.0.0.0 --port 8765
