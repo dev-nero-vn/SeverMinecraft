@@ -474,7 +474,7 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams aLp = new LinearLayout.LayoutParams(-1, -2);
         aLp.topMargin = dp(12);
         card.addView(actions, aLp);
-        Button open = makeButton("Mở máy", true);
+        Button open = makeButton("Xem màn hình VM", true);
         open.setOnClickListener(v -> openConsole(id, name));
         actions.addView(open, new LinearLayout.LayoutParams(0, dp(44), 1));
         Space gap = new Space(this);
@@ -544,6 +544,8 @@ public class MainActivity extends Activity {
         settings.setDomStorageEnabled(true);
         settings.setLoadWithOverviewMode(true);
         settings.setUseWideViewPort(true);
+        settings.setMediaPlaybackRequiresUserGesture(false);
+        viewer.setLayerType(View.LAYER_TYPE_HARDWARE, null);
         viewer.setBackgroundColor(Color.BLACK);
         viewer.setWebChromeClient(new WebChromeClient());
         viewer.setWebViewClient(new WebViewClient() {
@@ -559,7 +561,13 @@ public class MainActivity extends Activity {
         LinearLayout bar = horizontal();
         bar.setPadding(dp(12), dp(8), dp(12), dp(8));
         bar.setBackgroundColor(Color.rgb(22, 12, 39));
-        bar.addView(text(name, 14, Color.WHITE, true), new LinearLayout.LayoutParams(0, -2, 1));
+        LinearLayout consoleTitle = vertical();
+        consoleTitle.addView(text(name, 14, Color.WHITE, true));
+        TextView liveLabel = text("MÀN HÌNH TRỰC TIẾP · Cloud Console", 9, Color.rgb(172, 139, 219), true);
+        LinearLayout.LayoutParams liveLabelLp = new LinearLayout.LayoutParams(-1, -2);
+        liveLabelLp.topMargin = dp(3);
+        consoleTitle.addView(liveLabel, liveLabelLp);
+        bar.addView(consoleTitle, new LinearLayout.LayoutParams(0, -2, 1));
         Button close = makeButton("Đóng", false);
         bar.addView(close);
         wrap.addView(bar);
