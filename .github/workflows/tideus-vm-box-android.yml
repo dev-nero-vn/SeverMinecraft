@@ -2,7 +2,7 @@ name: Build Zayvrix Android Cloud APK
 # Android-only client build; no Windows Host workflow
 on:
   push:
-    branches: [zayvrix-cloud-android]
+    branches: [zayvrix-cloud-android, zayvrix-cloud-storage-stream]
     paths:
       - "TideusVMBoxAndroid/**"
       - ".github/workflows/tideus-vm-box-android.yml"
