@@ -1,0 +1,29 @@
+name: Package TIDEUS VM BOX Host
+on:
+  push:
+    branches: [tideus-vm-box]
+    paths:
+      - "TideusVMBoxHost/**"
+      - ".github/workflows/tideus-vm-box-host.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Check Python syntax
+        shell: pwsh
+        run: python -m compileall -q TideusVMBoxHost
+      - name: Package host
+        shell: pwsh
+        run: Compress-Archive -Path TideusVMBoxHost\* -DestinationPath TIDEUS-VM-BOX-Host-Windows.zip -Force
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TIDEUS-VM-BOX-Host-Windows
+          path: TIDEUS-VM-BOX-Host-Windows.zip
+          retention-days: 30
