@@ -1,6 +1,6 @@
-# TIDEUS VM BOX Host 0.5.0
+# Zayvrix Host 0.5.0
 
-TIDEUS VM BOX uses the upstream AndroidBox Android Emulator runtime. This package is a separate self-hosted control plane; it does not replace or modify AndroidBox.
+Zayvrix uses the upstream AndroidBox Android Emulator runtime. This package is a separate self-hosted control plane; it does not replace or modify AndroidBox.
 
 ## What it does
 - Reads and creates AndroidBox instances (up to AndroidBox's 16 instance slots).
@@ -24,7 +24,7 @@ TIDEUS VM BOX uses the upstream AndroidBox Android Emulator runtime. This packag
 4. Run install-host.ps1 from PowerShell:
    powershell -ExecutionPolicy Bypass -File .\install-host.ps1
 5. Run start-host.ps1. Keep the console open. It prints a six-digit pairing code and the Host LAN address.
-6. On the phone, install the TIDEUS VM BOX APK from the Android build artifact, enter http://HOST-IP:8765 in Host settings, then enter the six-digit pairing code shown on the PC. You can also open this address directly in Chrome.
+6. On the phone, install the Zayvrix APK from the Android build artifact, enter http://HOST-IP:8765 in Host settings, then enter the six-digit pairing code shown on the PC. You can also open this address directly in Chrome.
 
 ## Optional: start Host on Windows login\nRun install-autostart.ps1 once. This registers the Host to start when your Windows user signs in. Run uninstall-autostart.ps1 to remove it. Windows and the PC must remain awake; autostart does not prevent Windows sleep.\n\n## Linux
 Install AndroidBox and its prerequisites from the upstream project first. Create a Python 3.12 virtual environment, install both requirements.txt files, set TIDEUS_ANDROIDBOX_SOURCE to the AndroidBox checkout, then run:
