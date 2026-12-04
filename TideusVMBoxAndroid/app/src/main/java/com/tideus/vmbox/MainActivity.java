@@ -181,7 +181,7 @@ public class MainActivity extends Activity {
         virtualizationCard.addView(cloudVirtualizationBody, cloudBodyLp);
 
         TextView droidVmNote = text(
-                "Khác với DroidVM chạy trực tiếp trên điện thoại: DroidVM yêu cầu root, Android 13+ và thiết bị ARM64 có hỗ trợ KVM, Gunyah hoặc GenieZone. Tài liệu của dự án nêu chủ yếu các nền tảng SoC cao cấp như Snapdragon 8 Gen 3+ hoặc Dimensity 9000+. Những yêu cầu này không áp dụng cho điện thoại chỉ dùng Zayvrix làm bộ điều khiển.",
+                "Khác với giải pháp ảo hóa chạy trực tiếp trên điện thoại như DroidVM, vốn yêu cầu root và thiết bị có phần cứng hỗ trợ KVM, Gunyah hoặc GenieZone (nhóm thiết bị được nêu chủ yếu là chip cao cấp). Những yêu cầu phần cứng/root đó thuộc về thiết bị chạy guest cục bộ, không áp dụng cho điện thoại chỉ dùng Zayvrix làm bộ điều khiển.",
                 10, Color.rgb(186, 174, 207), false);
         droidVmNote.setLineSpacing(dp(3), 1f);
         LinearLayout.LayoutParams droidNoteLp = new LinearLayout.LayoutParams(-1, -2);
