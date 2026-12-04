@@ -289,6 +289,11 @@ async def home():
     return FileResponse(STATIC_DIR / "index.html")
 
 
+@app.get("/zayvrix.svg")
+async def favicon():
+    return FileResponse(STATIC_DIR / "zayvrix.svg", media_type="image/svg+xml")
+
+
 @app.get("/manifest.webmanifest")
 async def manifest():
     return FileResponse(STATIC_DIR / "manifest.webmanifest", media_type="application/manifest+json")
