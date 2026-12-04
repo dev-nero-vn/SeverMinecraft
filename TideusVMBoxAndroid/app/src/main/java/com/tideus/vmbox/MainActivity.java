@@ -2,7 +2,11 @@ package com.tideus.vmbox;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.Intent;
+import android.database.Cursor;
 import android.graphics.Color;
+import android.net.Uri;
+import android.provider.OpenableColumns;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
@@ -33,12 +37,14 @@ import java.io.InputStreamReader;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 public class MainActivity extends Activity {
     private static final String PREFS = "zayvrix_cloud";
+    private static final int PICK_CLOUD_FILE = 2401;
     private static final int BG = Color.rgb(8, 7, 20);
     private static final int PANEL = Color.rgb(24, 16, 43);
     private static final int PANEL2 = Color.rgb(18, 29, 48);
@@ -170,6 +176,12 @@ public class MainActivity extends Activity {
         Button create = makeButton("+ Tạo máy", true);
         create.setOnClickListener(v -> showCreateDialog());
         section.addView(create);
+
+        Button cloudFiles = makeButton("Kho file Cloud", false);
+        cloudFiles.setOnClickListener(v -> showStorageDialog());
+        LinearLayout.LayoutParams filesButtonLp = new LinearLayout.LayoutParams(-1, dp(42));
+        filesButtonLp.topMargin = dp(10);
+        body.addView(cloudFiles, filesButtonLp);
 
         vmList = vertical();
         LinearLayout.LayoutParams listLp = new LinearLayout.LayoutParams(-1, -2);
@@ -412,6 +424,12 @@ public class MainActivity extends Activity {
         sLp.topMargin = dp(7);
         card.addView(spec, sLp);
 
+        TextView diskLocation = text("☁ Ổ đĩa Android: tệp QCOW2 riêng trên Cloud · không lưu trong app",
+                10, Color.rgb(190, 170, 220), false);
+        LinearLayout.LayoutParams diskLocationLp = new LinearLayout.LayoutParams(-1, -2);
+        diskLocationLp.topMargin = dp(5);
+        card.addView(diskLocation, diskLocationLp);
+
         TextView net = text("PING —   ·   CPU —   ·   RAM —", 10, Color.rgb(191, 174, 220), false);
         LinearLayout.LayoutParams nLp = new LinearLayout.LayoutParams(-1, -2);
         nLp.topMargin = dp(9);
@@ -543,7 +561,7 @@ public class MainActivity extends Activity {
         addField(box, "CPU cores", cpu);
         addField(box, "RAM (MB)", ram);
         addField(box, "Dung lượng ổ đĩa (GB)", disk);
-        TextView note = text("Tài nguyên được cấp trên Cloud, không lấy RAM/CPU của điện thoại.", 10, MUTED, false);
+        TextView note = text("CPU, RAM và ổ đĩa nằm trên Cloud. Mỗi máy dùng một tệp QCOW2 riêng; dung lượng Android ảo không chiếm bộ nhớ cài app.", 10, MUTED, false);
         LinearLayout.LayoutParams noteLp = new LinearLayout.LayoutParams(-1, -2);
         noteLp.topMargin = dp(8);
         box.addView(note, noteLp);
@@ -579,6 +597,213 @@ public class MainActivity extends Activity {
             }
         }));
         dialog.show();
+    }
+
+    private String formatBytes(long bytes) {
+        if (bytes < 0) return "Không rõ";
+        if (bytes < 1024) return bytes + " B";
+        double value = bytes;
+        String[] units = {"B", "KB", "MB", "GB", "TB"};
+        int unit = 0;
+        while (value >= 1024 && unit < units.length - 1) {
+            value /= 1024.0;
+            unit++;
+        }
+        return String.format(java.util.Locale.US, "%.2f %s", value, units[unit]);
+    }
+
+    private final Runnable[] reloadHolder = new Runnable[1];
+
+    private void showStorageDialog() {
+        LinearLayout box = vertical();
+        box.setPadding(dp(5), dp(5), dp(5), 0);
+
+        TextView usage = text("Đang tải dung lượng Cloud…", 12, Color.WHITE, true);
+        box.addView(usage);
+
+        TextView explanation = text(
+                "Ổ đĩa Android ảo được lưu riêng trên Cloud. Tệp tải lên được truyền theo luồng trực tiếp, không tạo bản sao đầy đủ trong bộ nhớ app.",
+                10, MUTED, false);
+        explanation.setLineSpacing(dp(2), 1f);
+        LinearLayout.LayoutParams explanationLp = new LinearLayout.LayoutParams(-1, -2);
+        explanationLp.topMargin = dp(7);
+        box.addView(explanation, explanationLp);
+
+        LinearLayout fileList = vertical();
+        LinearLayout.LayoutParams listLp = new LinearLayout.LayoutParams(-1, -2);
+        listLp.topMargin = dp(12);
+        box.addView(fileList, listLp);
+
+        Button upload = makeButton("＋ Tải tệp lên Cloud", true);
+        LinearLayout.LayoutParams uploadLp = new LinearLayout.LayoutParams(-1, dp(44));
+        uploadLp.topMargin = dp(12);
+        box.addView(upload, uploadLp);
+        Button refresh = makeButton("Làm mới kho file", false);
+        LinearLayout.LayoutParams refreshLp = new LinearLayout.LayoutParams(-1, dp(42));
+        refreshLp.topMargin = dp(7);
+        box.addView(refresh, refreshLp);
+
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle("Kho lưu trữ Cloud")
+                .setView(box)
+                .setPositiveButton("Đóng", null)
+                .create();
+
+        Runnable reload = () -> {
+            usage.setText("Đang tải dung lượng Cloud…");
+            fileList.removeAllViews();
+            onIo(() -> {
+                JSONObject quota = request("GET", "/api/v1/storage/usage", null);
+                JSONObject listing = request("GET", "/api/v1/storage/files", null);
+                JSONArray files = listing.optJSONArray("files");
+                if (files == null) files = new JSONArray();
+                JSONArray finalFiles = files;
+                long used = quota.optLong("used_bytes", -1);
+                long total = quota.optLong("total_bytes", -1);
+                long free = quota.optLong("available_bytes", -1);
+                main.post(() -> {
+                    String line = "Đã dùng: " + formatBytes(used) +
+                            (total >= 0 ? " / " + formatBytes(total) : "") +
+                            (free >= 0 ? "  ·  Còn: " + formatBytes(free) : "");
+                    usage.setText(line);
+                    fileList.removeAllViews();
+                    if (finalFiles.length() == 0) {
+                        TextView empty = text("Kho file đang trống.", 11, MUTED, false);
+                        empty.setPadding(0, dp(8), 0, dp(8));
+                        fileList.addView(empty);
+                    } else {
+                        for (int i = 0; i < finalFiles.length(); i++) {
+                            JSONObject item = finalFiles.optJSONObject(i);
+                            if (item != null) fileList.addView(cloudFileRow(item, reloadHolder[0]));
+                        }
+                    }
+                });
+            });
+        };
+        reloadHolder[0] = reload;
+        upload.setOnClickListener(v -> pickCloudFile());
+        refresh.setOnClickListener(v -> reload.run());
+        dialog.show();
+        reload.run();
+    }
+
+    private View cloudFileRow(JSONObject item, Runnable reload) {
+        LinearLayout row = horizontal();
+        row.setPadding(dp(9), dp(8), dp(7), dp(8));
+        row.setBackground(shape(PANEL, Color.rgb(57, 43, 83), 10));
+        LinearLayout.LayoutParams rowLp = new LinearLayout.LayoutParams(-1, -2);
+        rowLp.bottomMargin = dp(7);
+        row.setLayoutParams(rowLp);
+
+        String id = item.optString("id", "");
+        String name = item.optString("name", "Cloud file");
+        long size = item.optLong("size_bytes", -1);
+        LinearLayout info = vertical();
+        info.addView(text(name, 11, Color.WHITE, true));
+        TextView sizeText = text(formatBytes(size), 10, MUTED, false);
+        LinearLayout.LayoutParams sizeLp = new LinearLayout.LayoutParams(-1, -2);
+        sizeLp.topMargin = dp(3);
+        info.addView(sizeText, sizeLp);
+        row.addView(info, new LinearLayout.LayoutParams(0, -2, 1));
+
+        Button remove = makeButton("Xóa", false);
+        remove.setOnClickListener(v -> new AlertDialog.Builder(this)
+                .setTitle("Xóa tệp trên Cloud?")
+                .setMessage("Tệp “" + name + "” sẽ bị xóa khỏi kho lưu trữ Cloud.")
+                .setNegativeButton("Hủy", null)
+                .setPositiveButton("Xóa", (d, w) -> onIo(() -> {
+                    request("DELETE", "/api/v1/storage/files/" + Uri.encode(id), null);
+                    main.post(() -> {
+                        Toast.makeText(this, "Đã xóa tệp Cloud", Toast.LENGTH_SHORT).show();
+                        if (reload != null) reload.run();
+                    });
+                })).show());
+        row.addView(remove);
+        return row;
+    }
+
+    private void pickCloudFile() {
+        try {
+            Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+            intent.addCategory(Intent.CATEGORY_OPENABLE);
+            intent.setType("*/*");
+            startActivityForResult(intent, PICK_CLOUD_FILE);
+        } catch (Exception ex) {
+            Toast.makeText(this, "Không mở được trình chọn tệp.", Toast.LENGTH_LONG).show();
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != PICK_CLOUD_FILE || resultCode != RESULT_OK || data == null || data.getData() == null) {
+            return;
+        }
+        Uri selected = data.getData();
+        onIo(() -> {
+            uploadCloudFile(selected);
+            main.post(() -> {
+                Toast.makeText(this, "Đã tải tệp lên Cloud", Toast.LENGTH_LONG).show();
+                if (reloadHolder[0] != null) reloadHolder[0].run();
+            });
+        });
+    }
+
+    private void uploadCloudFile(Uri uri) throws Exception {
+        String name = "upload.bin";
+        long size = -1;
+        try (Cursor cursor = getContentResolver().query(uri,
+                new String[]{OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE},
+                null, null, null)) {
+            if (cursor != null && cursor.moveToFirst()) {
+                int nameIndex = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME);
+                int sizeIndex = cursor.getColumnIndex(OpenableColumns.SIZE);
+                if (nameIndex >= 0 && !cursor.isNull(nameIndex)) name = cursor.getString(nameIndex);
+                if (sizeIndex >= 0 && !cursor.isNull(sizeIndex)) size = cursor.getLong(sizeIndex);
+            }
+        }
+
+        String encodedName = URLEncoder.encode(name, "UTF-8");
+        URL endpoint = new URL(cloudUrl + "/api/v1/storage/files?filename=" + encodedName);
+        HttpURLConnection conn = (HttpURLConnection) endpoint.openConnection();
+        conn.setRequestMethod("POST");
+        conn.setConnectTimeout(20000);
+        conn.setReadTimeout(120000);
+        conn.setDoOutput(true);
+        conn.setRequestProperty("Authorization", "Bearer " + accessToken);
+        conn.setRequestProperty("Accept", "application/json");
+        conn.setRequestProperty("Content-Type", "application/octet-stream");
+        conn.setRequestProperty("X-File-Name", encodedName);
+        if (size >= 0) conn.setFixedLengthStreamingMode(size);
+        else conn.setChunkedStreamingMode(64 * 1024);
+
+        try (InputStream input = getContentResolver().openInputStream(uri);
+             OutputStream output = conn.getOutputStream()) {
+            if (input == null) throw new IllegalStateException("Không đọc được tệp đã chọn.");
+            byte[] buffer = new byte[64 * 1024];
+            int count;
+            while ((count = input.read(buffer)) != -1) output.write(buffer, 0, count);
+            output.flush();
+        } catch (Exception ex) {
+            conn.disconnect();
+            throw ex;
+        }
+
+        int status = conn.getResponseCode();
+        InputStream response = status >= 200 && status < 300 ? conn.getInputStream() : conn.getErrorStream();
+        StringBuilder raw = new StringBuilder();
+        if (response != null) {
+            try (BufferedReader reader = new BufferedReader(new InputStreamReader(response, StandardCharsets.UTF_8))) {
+                String line;
+                while ((line = reader.readLine()) != null) raw.append(line);
+            }
+        }
+        conn.disconnect();
+        if (status < 200 || status >= 300) {
+            JSONObject error = raw.length() == 0 ? new JSONObject() : new JSONObject(raw.toString());
+            throw new IllegalStateException(error.optString("detail",
+                    error.optString("error", "Tải tệp lên thất bại (HTTP " + status + ").")));
+        }
     }
 
     private void addField(LinearLayout parent, String label, EditText input) {
