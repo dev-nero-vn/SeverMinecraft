@@ -2,15 +2,22 @@
 
 ## Product model
 
-The Android handset is only a thin client for viewing and controlling remote Android cloud phones. Each VM's Android image, virtual disk, installed apps and user files are stored remotely. A user can create and manage multiple independent cloud-phone instances.
+The Android handset is a thin client. Android guests, installed apps, user data and persistent virtual disks live on remote infrastructure. Each VM has a separate identity, resource allocation, virtual NIC, disk and lifecycle.
 
 ## Components
 
-1. **Android client** — authentication, device list, create requests, remote viewer, keyboard/touch input and cloud usage display.
-2. **Control plane** — HTTPS API, user/session auth, scheduler, quota checks, lifecycle orchestration and audit events.
+1. **Android client** — authentication, cloud-phone list, create forms, remote viewer, control toolbar, network-quality preference and usage view.
+2. **Control plane** — HTTPS API, per-user/session auth, scheduler, quotas, lifecycle orchestration and audit events.
 3. **VM workers** — isolated Android guest instances on compatible virtualized hosts.
-4. **Remote data plane** — per-instance virtual disks, base images and snapshots.
-5. **Streaming plane** — low-latency encrypted video and input transport. Short-lived per-session tokens only.
+4. **Remote data plane** — per-instance virtual disks, base images, snapshots and file-transfer storage.
+5. **Streaming plane** — low-latency encrypted video and touch/keyboard input transport with short-lived per-session tokens.
+
+## Two separate network paths
+
+- **VM network (virtual NIC):** Internet access originating inside each Android guest. Each VM can have its own QoS/rate policy and outbound network identity, subject to the host's real uplink and provider rules.
+- **Controller/stream network:** The route between the user's phone and the cloud streaming endpoint. Responsiveness depends on RTT, jitter, packet loss, available throughput, relay/region choice, host uplink and video encoding capacity. Increasing the VM guest's download cap alone does not guarantee a smoother remote screen.
+
+The client may estimate its active network type and advertised downstream bandwidth. Actual stream adaptation should use measured session throughput, RTT, jitter and loss from the streaming service rather than relying only on Android's link estimate.
 
 ## Planned API
 
@@ -20,20 +27,24 @@ The Android handset is only a thin client for viewing and controlling remote And
 - `GET /v1/vms/{vmId}`
 - `POST /v1/vms/{vmId}/start`
 - `POST /v1/vms/{vmId}/stop`
+- `POST /v1/vms/{vmId}/restart`
 - `DELETE /v1/vms/{vmId}`
+- `PATCH /v1/vms/{vmId}/resources`
+- `PATCH /v1/vms/{vmId}/network`
 - `POST /v1/vms/{vmId}/sessions`
+- `POST /v1/vms/{vmId}/sessions/{sessionId}/input`
 - `GET /v1/storage/usage`
 
 All requests require TLS and per-user authorization. Never embed a permanent administrator key in the APK or expose ADB on the public internet.
 
 ## Resource and cost controls
 
-Each VM needs reserved CPU, RAM, disk and network capacity. Provisioning must check quotas and require clear user confirmation. Idle timeouts, maximum instance counts, storage limits and egress monitoring should be server-side. A real cloud host may incur compute, storage, GPU, relay and bandwidth costs.
+Each VM needs reserved CPU, RAM, disk and network capacity. Provisioning must check host capacity, user quotas and estimated charges. The 24/7 option is a per-VM keep-alive policy, but cannot prevent host/provider maintenance or outages. Idle policies, maximum instance counts, storage limits and egress monitoring should be server-side.
 
-## Data/bandwidth distinction
+## Data, stream and local usage
 
-VM disks and guest data stay in remote storage, not on the Android phone. The phone still uses app storage/cache and consumes network data to stream the live screen and send input. This is not zero data usage.
+VM disks and guest files stay in remote storage, not on the Android handset. The phone still uses app storage/cache and consumes network data to stream video and send input. It is not zero local or mobile-data usage.
 
 ## Current delivery status
 
-Version 0.2.0 is a local UI foundation. It stores configuration drafts on-device and does not run remote Android VMs until a real API and worker fleet have been deployed.
+UI 0.4.0 is an Android client UI foundation. It saves VM configuration drafts locally and exposes the intended control/quality settings. No real Android VM is provisioned or streamed until a Cloud Host, authenticated API, VM worker fleet, remote storage and streaming transport are deployed.
