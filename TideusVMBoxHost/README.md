@@ -24,7 +24,7 @@ Zayvrix uses the upstream AndroidBox Android Emulator runtime. This package is a
 4. Run install-host.ps1 from PowerShell:
    powershell -ExecutionPolicy Bypass -File .\install-host.ps1
 5. Run start-host.ps1. Keep the console open. It prints a six-digit pairing code and the Host LAN address.
-6. On the phone, install the Zayvrix APK from the Android build artifact, enter http://HOST-IP:8765 in Host settings, then enter the six-digit pairing code shown on the PC. You can also open this address directly in Chrome.
+6. On the PC dashboard, click **Liên kết điện thoại** to show a QR code. Scan it with the phone camera and open it with Zayvrix; the APK fills in the Host address and pairs automatically. Manual fallback: enter `http://HOST-IP:8765` in Host settings and type the six-digit PIN printed in the Host console.
 
 ## Optional: start Host on Windows login\nRun install-autostart.ps1 once. This registers the Host to start when your Windows user signs in. Run uninstall-autostart.ps1 to remove it. Windows and the PC must remain awake; autostart does not prevent Windows sleep.\n\n## Linux
 Install AndroidBox and its prerequisites from the upstream project first. Create a Python 3.12 virtual environment, install both requirements.txt files, set TIDEUS_ANDROIDBOX_SOURCE to the AndroidBox checkout, then run:
