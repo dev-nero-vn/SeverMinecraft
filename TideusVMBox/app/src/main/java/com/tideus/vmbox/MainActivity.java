@@ -106,7 +106,7 @@ public class MainActivity extends Activity {
         filter.setOnClickListener(v->new AlertDialog.Builder(this).setTitle("Lọc thiết bị")
             .setItems(new String[]{"Tất cả","Đã lưu cấu hình","Đang chạy (Cloud)","Đang dừng (Cloud)"},(d,w)->{selectedFilter=new String[]{"Tất cả","Đã lưu cấu hình","Đang chạy (Cloud)","Đang dừng (Cloud)"}[w];show("devices");}).show());
         actions.addView(filter,new LinearLayout.LayoutParams(0,dp(43),1));
-        TextView batch=btn(selectionMode?"Hủy chọn":"Chọn nhiều",false);batch.setOnClickListener(v->{selectionMode=!selectionMode;selected.clear();show("devices");});
+        TextView batch=btn(selectionMode?"Hủy chọn":"Chọn nhiều",false);batch.setOnClickListener(v->{selectionMode=!selectionMode;selected.clear();devicesPage();});
         LinearLayout.LayoutParams q=new LinearLayout.LayoutParams(0,dp(43),1);q.leftMargin=dp(8);actions.addView(batch,q);
         content.addView(actions);gap(content,12);
         LinearLayout top=row();top.addView(pill(devices.length()+" MÁY ĐÃ TẠO",0xFF3567C9,0xFFE8F0FF),new LinearLayout.LayoutParams(0,-2,1));
@@ -144,7 +144,7 @@ public class MainActivity extends Activity {
         LinearLayout outer=card();
         LinearLayout head=row();
         TextView checkbox=txt(selectionMode?(selected.contains(index)?"☑":"□"):"●",17,selectionMode?BLUE:0xFFB6C1D0,true);
-        checkbox.setOnClickListener(v->{if(selected.contains(index))selected.remove(index);else selected.add(index);show("devices");});
+        checkbox.setOnClickListener(v->{if(selected.contains(index))selected.remove(index);else selected.add(index);devicesPage();});
         head.addView(checkbox,lp(28,30));
         LinearLayout titles=col();addText(titles,name,15,INK,true,2);addText(titles,os+"  •  "+spec,10,MUTED,false,0);
         head.addView(titles,new LinearLayout.LayoutParams(0,-2,1));
