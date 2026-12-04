@@ -3,7 +3,9 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <application
         android:allowBackup="false"
-        android:label="TIDEUS VM BOX"
+        android:label="Zayvrix"
+        android:icon="@drawable/zayvrix_icon"
+        android:roundIcon="@drawable/zayvrix_icon"
         android:theme="@style/AppTheme"
         android:usesCleartextTraffic="true"
         android:supportsRtl="true">
