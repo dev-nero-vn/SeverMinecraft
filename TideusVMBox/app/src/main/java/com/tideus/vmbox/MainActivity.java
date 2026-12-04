@@ -142,12 +142,13 @@ public class MainActivity extends Activity {
         String os=o.optString("os","Android 16");
         String spec=o.optInt("cpu",4)+" Core  •  "+o.optInt("ram",6)+" GB RAM  •  "+o.optInt("disk",32)+" GB";
         boolean keepAlive=o.optBoolean("always_on",false);
+        String networkMode=o.optString("network_mode","Tự động theo Cloud Host");
         LinearLayout outer=card();
         LinearLayout head=row();
         TextView checkbox=txt(selectionMode?(selected.contains(index)?"☑":"□"):"●",17,selectionMode?BLUE:0xFFB6C1D0,true);
         checkbox.setOnClickListener(v->{if(selected.contains(index))selected.remove(index);else selected.add(index);devicesPage();});
         head.addView(checkbox,lp(28,30));
-        LinearLayout titles=col();addText(titles,name,15,INK,true,2);addText(titles,os+"  •  "+spec,10,MUTED,false,2);addText(titles,(o.optBoolean("isolated",true)?"ID RIÊNG  •  ":"")+(keepAlive?"CHẠY 24/7":"THEO YÊU CẦU"),9,keepAlive?MINT:MUTED,true,0);
+        LinearLayout titles=col();addText(titles,name,15,INK,true,2);addText(titles,os+"  •  "+spec,10,MUTED,false,2);addText(titles,(o.optBoolean("isolated",true)?"ID RIÊNG  •  ":"")+(keepAlive?"CHẠY 24/7":"THEO YÊU CẦU"),9,keepAlive?MINT:MUTED,true,1);addText(titles,"MẠNG RIÊNG: "+networkMode,9,BLUE,true,0);
         head.addView(titles,new LinearLayout.LayoutParams(0,-2,1));
         TextView more=txt("⋮",23,MUTED,true);more.setGravity(Gravity.CENTER);more.setOnClickListener(v->deviceMenu(index));head.addView(more,lp(28,34));outer.addView(head);gap(outer,11);
         LinearLayout screen=row();screen.setGravity(Gravity.CENTER);screen.setPadding(dp(12),dp(13),dp(12),dp(13));screen.setBackground(gradient(0xFFF0F3FF,0xFFE8F4F3,14));
@@ -250,6 +251,11 @@ public class MainActivity extends Activity {
         form.addView(disk,lp(-1,38));
         addText(form,"Chọn từ 16 GB đến 512 GB cho từng ổ đĩa VM.",10,MUTED,false,12);
 
+        addText(form,"MẠNG RIÊNG CỦA MỖI MÁY",10,MUTED,true,6);
+        Spinner network=spinner(new String[]{"Tự động theo Cloud Host","5 Mbps","10 Mbps","25 Mbps","50 Mbps","100 Mbps","Không giới hạn"});
+        form.addView(network,lp(-1,46));gap(form,6);
+        addText(form,"Mỗi VM có card mạng ảo và cấu hình băng thông/QoS riêng. Băng thông thực tế còn tùy uplink của Cloud Host.",10,MUTED,false,12);
+
         CheckBox keepAlive=new CheckBox(this);
         keepAlive.setText("Duy trì máy chạy 24/7");
         keepAlive.setTextColor(INK);keepAlive.setTextSize(14);
@@ -275,6 +281,9 @@ public class MainActivity extends Activity {
             int diskGb=16+disk.getProgress()*8;
             int total=amount[0];
             String version=os.getSelectedItem().toString();
+            int[] limits={0,5,10,25,50,100,-1};
+            int netMbps=limits[network.getSelectedItemPosition()];
+            String netMode=network.getSelectedItem().toString();
             for(int x=1;x<=total;x++){
                 JSONObject device=new JSONObject();
                 try{
@@ -286,6 +295,9 @@ public class MainActivity extends Activity {
                     device.put("ram",ramGb);
                     device.put("disk",diskGb);
                     device.put("always_on",keepAlive.isChecked());
+                    device.put("network_mbps",netMbps);
+                    device.put("network_mode",netMode);
+                    device.put("virtual_nic",true);
                     device.put("created",System.currentTimeMillis());
                     device.put("cloud_status","draft");
                     device.put("isolated",true);
