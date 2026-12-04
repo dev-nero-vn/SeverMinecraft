@@ -75,7 +75,9 @@ public class MainActivity extends Activity {
         accessToken = getPreferences(MODE_PRIVATE).getString("cloud_token", "");
         buildHome();
         if (cloudUrl.isEmpty() || accessToken.isEmpty()) {
-            showCloudSettings(true);
+            connectionText.setText("Cloud Host chưa kết nối");
+            summaryText.setText("Bạn vẫn có thể mở giao diện và xem cấu hình. Kết nối Cloud sẽ tự xác thực khi máy chủ sẵn sàng.");
+            showEmpty("Chưa có máy Android", "Cloud Linux/API chưa được triển khai. Chưa cần nhập HTTPS hoặc token để mở ứng dụng.");
         } else {
             refreshCloud();
         }
@@ -586,7 +588,12 @@ public class MainActivity extends Activity {
 
     private void showCreateDialog() {
         if (cloudUrl.isEmpty() || accessToken.isEmpty()) {
-            showCloudSettings(false);
+            new AlertDialog.Builder(this)
+                    .setTitle("Cloud Host chưa sẵn sàng")
+                    .setMessage("Không cần nhập HTTPS/token để dùng giao diện. Tuy nhiên, tạo Android VM thật cần Cloud Linux Host, API bảo mật và hệ thống cấp phiên đăng nhập. Các dịch vụ đó chưa được triển khai nên hiện chưa thể khởi chạy máy thật.")
+                    .setPositiveButton("Đã hiểu", null)
+                    .setNeutralButton("Cấu hình nâng cao", (d, w) -> showCloudSettings(false))
+                    .show();
             return;
         }
         LinearLayout box = vertical();
