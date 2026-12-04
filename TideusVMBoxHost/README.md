@@ -24,9 +24,9 @@ TIDEUS VM BOX uses the upstream AndroidBox Android Emulator runtime. This packag
 4. Run install-host.ps1 from PowerShell:
    powershell -ExecutionPolicy Bypass -File .\install-host.ps1
 5. Run start-host.ps1. Keep the console open. It prints a six-digit pairing code and the Host LAN address.
-6. On the phone, open http://HOST-IP:8765 while connected to the same Wi-Fi and enter the pairing code.
+6. On the phone, install the TIDEUS VM BOX APK from the Android build artifact, enter http://HOST-IP:8765 in Host settings, then enter the six-digit pairing code shown on the PC. You can also open this address directly in Chrome.
 
-## Linux
+## Optional: start Host on Windows login\nRun install-autostart.ps1 once. This registers the Host to start when your Windows user signs in. Run uninstall-autostart.ps1 to remove it. Windows and the PC must remain awake; autostart does not prevent Windows sleep.\n\n## Linux
 Install AndroidBox and its prerequisites from the upstream project first. Create a Python 3.12 virtual environment, install both requirements.txt files, set TIDEUS_ANDROIDBOX_SOURCE to the AndroidBox checkout, then run:
 uvicorn app:app --host 0.0.0.0 --port 8765
 
@@ -35,4 +35,4 @@ uvicorn app:app --host 0.0.0.0 --port 8765
 - AndroidBox is MIT licensed. Its source is downloaded separately by the setup script; preserve its upstream LICENSE and notices.
 - AndroidBox supports up to 16 VM slots. Each instance needs real host CPU, RAM, disk and GPU resources.
 - Audio streaming and remote file browsing are not included in this MVP.
-- Only pair over trusted Wi-Fi or a private VPN. The server has a one-time PIN plus a persistent random bearer token. HTTPS termination is not built in.
+- Only pair over trusted Wi-Fi or a private VPN. When Windows Firewall asks, allow Python on Private networks only. The server has a one-time PIN plus a persistent random bearer token. HTTPS termination is not built in.
