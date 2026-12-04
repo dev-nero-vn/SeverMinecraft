@@ -1,8 +1,7 @@
-name: Build Zayvrix Android Cloud APK
-# Android-only client build; no Windows Host workflow
+name: Build Zayvrix Vivo Node Server APK
 on:
   push:
-    branches: [zayvrix-cloud-android]
+    branches: [zayvrix-vivo-node-server]
     paths:
       - "TideusVMBoxAndroid/**"
       - ".github/workflows/tideus-vm-box-android.yml"
@@ -24,8 +23,11 @@ jobs:
       - name: Build debug APK
         run: gradle --no-daemon assembleDebug
         working-directory: TideusVMBoxAndroid
+      - name: Name APK
+        run: cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/Zayvrix-Vivo-Node-Server-0.9.0.apk
+        working-directory: TideusVMBoxAndroid
       - uses: actions/upload-artifact@v4
         with:
-          name: Zayvrix-Android-Cloud-APK
-          path: TideusVMBoxAndroid/app/build/outputs/apk/debug/app-debug.apk
+          name: Zayvrix-Vivo-Node-Server
+          path: TideusVMBoxAndroid/app/build/outputs/apk/debug/Zayvrix-Vivo-Node-Server-0.9.0.apk
           retention-days: 30
