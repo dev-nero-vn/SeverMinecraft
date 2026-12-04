@@ -41,7 +41,8 @@ if not BOX_SOURCE:
 
 _BOX: dict[str, Any] | None = None
 _SESSIONS: dict[str, "LiveSession"] = {}
-_METRICS: dict[str, tuple[float, int, int]] = {}\n_PAIR_TRIES: dict[str, int] = {}
+_METRICS: dict[str, tuple[float, int, int]] = {}
+_PAIR_TRIES: dict[str, int] = {}
 app = FastAPI(title="TIDEUS VM BOX Host", version="0.5.0")
 
 
