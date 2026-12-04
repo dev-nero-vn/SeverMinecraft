@@ -140,13 +140,13 @@ public class MainActivity extends Activity {
     private LinearLayout deviceCard(JSONObject o,int index){
         String name=o.optString("name","Cloud Phone "+(index+1));
         String os=o.optString("os","Android 16");
-        String spec=o.optInt("cpu",4)+" Core  •  "+o.optInt("ram",6)+" GB RAM  •  "+o.optInt("disk",32)+" GB";
+        String spec=o.optInt("cpu",4)+" Core  •  "+o.optInt("ram",6)+" GB RAM  •  "+o.optInt("disk",32)+" GB";\n        boolean keepAlive=o.optBoolean("always_on",false);
         LinearLayout outer=card();
         LinearLayout head=row();
         TextView checkbox=txt(selectionMode?(selected.contains(index)?"☑":"□"):"●",17,selectionMode?BLUE:0xFFB6C1D0,true);
         checkbox.setOnClickListener(v->{if(selected.contains(index))selected.remove(index);else selected.add(index);devicesPage();});
         head.addView(checkbox,lp(28,30));
-        LinearLayout titles=col();addText(titles,name,15,INK,true,2);addText(titles,os+"  •  "+spec,10,MUTED,false,0);
+        LinearLayout titles=col();addText(titles,name,15,INK,true,2);addText(titles,os+"  •  "+spec,10,MUTED,false,2);addText(titles,(o.optBoolean("isolated",true)?"ID RIÊNG  •  ":"")+(keepAlive?"CHẠY 24/7":"THEO YÊU CẦU"),9,keepAlive?MINT:MUTED,true,0);
         head.addView(titles,new LinearLayout.LayoutParams(0,-2,1));
         TextView more=txt("⋮",23,MUTED,true);more.setGravity(Gravity.CENTER);more.setOnClickListener(v->deviceMenu(index));head.addView(more,lp(28,34));outer.addView(head);gap(outer,11);
         LinearLayout screen=row();screen.setGravity(Gravity.CENTER);screen.setPadding(dp(12),dp(13),dp(12),dp(13));screen.setBackground(gradient(0xFFF0F3FF,0xFFE8F4F3,14));
@@ -199,42 +199,116 @@ public class MainActivity extends Activity {
             .setPositiveButton("Đã hiểu",null).show();
     }
     private void createPage(){
-        heading("ADD CLOUD PHONE","Tạo nhiều máy","Mỗi máy sẽ có tên và cấu hình riêng. Bạn có thể thêm một máy hoặc tạo một loạt bản cấu hình cùng lúc.");
-        LinearLayout f=card();
-        addText(f,"TÊN MÁY / TIỀN TỐ",10,MUTED,true,6);
-        EditText name=field("Ví dụ: Tideus Phone","Cloud Phone");f.addView(name,lp(-1,46));gap(f,12);
-        addText(f,"SỐ LƯỢNG MÁY MUỐN TẠO",10,MUTED,true,6);
-        LinearLayout qty=row();TextView minus=btn("−",false),plus=btn("+",false);TextView count=txt("1 máy",16,BLUE,true);count.setGravity(Gravity.CENTER);
-        final int[] n={1};
-        minus.setOnClickListener(v->{n[0]=Math.max(1,n[0]-1);count.setText(n[0]+" máy");});
-        plus.setOnClickListener(v->{n[0]=Math.min(20,n[0]+1);count.setText(n[0]+" máy");});
-        qty.addView(minus,lp(48,42));qty.addView(count,new LinearLayout.LayoutParams(0,-2,1));qty.addView(plus,lp(48,42));f.addView(qty);gap(f,12);
-        addText(f,"ANDROID VERSION",10,MUTED,true,6);Spinner os=spinner(new String[]{"Android 16","Android 15","Android 14","Android 13","Theo Cloud Host"});f.addView(os,lp(-1,46));gap(f,12);
-        addText(f,"CPU / MÁY",10,MUTED,true,6);Spinner cpu=spinner(new String[]{"2 Core","4 Core","6 Core","8 Core"});f.addView(cpu,lp(-1,46));gap(f,12);
-        addText(f,"RAM / MÁY",10,MUTED,true,6);Spinner ram=spinner(new String[]{"2 GB","4 GB","6 GB","8 GB","16 GB"});f.addView(ram,lp(-1,46));gap(f,12);
-        addText(f,"Ổ ĐĨA CLOUD / MÁY",10,MUTED,true,6);Spinner disk=spinner(new String[]{"16 GB","32 GB","64 GB","128 GB","200 GB"});f.addView(disk,lp(-1,46));
-        content.addView(f);gap(content,12);
-        notice(content,"TẠO CẤU HÌNH TRƯỚC","Nút bên dưới chỉ lưu nhiều bản cấu hình cục bộ. Để cấp máy Android thật, hệ thống cần Cloud Host có ảo hóa, CPU/RAM và lưu trữ. Không tự ý phát sinh phí cloud.");
-        gap(content,12);TextView save=btn("＋  Tạo "+n[0]+" cấu hình máy",true);
-        n[0]=1;count.setText("1 máy");
+        heading("ADD CLOUD PHONE","Tạo nhiều máy độc lập","Mỗi cloud phone có hệ điều hành, CPU, RAM, ổ đĩa và chế độ chạy riêng.");
+        LinearLayout form=card();
+        addText(form,"TÊN MÁY / TIỀN TỐ",10,MUTED,true,6);
+        EditText name=field("Ví dụ: Tideus Phone","Tideus Phone");
+        form.addView(name,lp(-1,46));gap(form,12);
+
+        addText(form,"SỐ MÁY MUỐN TẠO",10,MUTED,true,6);
+        LinearLayout qty=row();
+        TextView minus=btn("−",false),plus=btn("+",false),count=txt("1 máy",16,BLUE,true);
+        count.setGravity(Gravity.CENTER);
+        final int[] amount={1};
+        minus.setOnClickListener(v->{amount[0]=Math.max(1,amount[0]-1);count.setText(amount[0]+" máy");});
+        plus.setOnClickListener(v->{amount[0]=Math.min(20,amount[0]+1);count.setText(amount[0]+" máy");});
+        qty.addView(minus,lp(48,42));
+        qty.addView(count,new LinearLayout.LayoutParams(0,-2,1));
+        qty.addView(plus,lp(48,42));
+        form.addView(qty);gap(form,12);
+
+        addText(form,"ANDROID VERSION",10,MUTED,true,6);
+        Spinner os=spinner(new String[]{"Android 16","Android 15","Android 14","Android 13","Theo Cloud Host"});
+        form.addView(os,lp(-1,46));gap(form,12);
+
+        addText(form,"CPU CHO MỖI MÁY",10,MUTED,true,5);
+        Spinner cpu=spinner(new String[]{"2 Core","4 Core","6 Core","8 Core"});
+        form.addView(cpu,lp(-1,46));gap(form,12);
+
+        addText(form,"RAM RIÊNG / MÁY",10,MUTED,true,4);
+        TextView ramValue=txt("6 GB",14,BLUE,true);form.addView(ramValue);
+        SeekBar ram=seekBar(30,4);
+        ram.setProgress(4);
+        ram.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
+            public void onProgressChanged(SeekBar b,int p,boolean user){ramValue.setText((p+2)+" GB");}
+            public void onStartTrackingTouch(SeekBar b){}
+            public void onStopTrackingTouch(SeekBar b){}
+        });
+        form.addView(ram,lp(-1,38));
+        addText(form,"Chọn từ 2 GB đến 32 GB RAM cho từng VM.",10,MUTED,false,12);
+
+        addText(form,"Ổ ĐĨA CLOUD RIÊNG / MÁY",10,MUTED,true,4);
+        TextView diskValue=txt("64 GB",14,BLUE,true);form.addView(diskValue);
+        SeekBar disk=seekBar(62,6);
+        disk.setProgress(6);
+        disk.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
+            public void onProgressChanged(SeekBar b,int p,boolean user){diskValue.setText((16+p*8)+" GB");}
+            public void onStartTrackingTouch(SeekBar b){}
+            public void onStopTrackingTouch(SeekBar b){}
+        });
+        form.addView(disk,lp(-1,38));
+        addText(form,"Chọn từ 16 GB đến 512 GB cho từng ổ đĩa VM.",10,MUTED,false,12);
+
+        CheckBox keepAlive=new CheckBox(this);
+        keepAlive.setText("Duy trì máy chạy 24/7");
+        keepAlive.setTextColor(INK);keepAlive.setTextSize(14);
+        keepAlive.setButtonTintList(android.content.res.ColorStateList.valueOf(BLUE));
+        keepAlive.setChecked(true);
+        form.addView(keepAlive,lp(-1,48));
+        addText(form,"Cài đặt này được lưu riêng cho từng máy. Cloud Host phải luôn sẵn sàng để đảm bảo chạy liên tục.",10,MUTED,false,0);
+        content.addView(form);gap(content,12);
+
+        notice(content,"MÁY CHẠY ĐỘC LẬP",
+            "Mỗi VM sẽ có ID, RAM, CPU, ổ đĩa, dữ liệu và trạng thái riêng. Khởi động, dừng, khởi động lại hoặc xóa một máy không ảnh hưởng máy còn lại. Mức RAM/ổ đĩa ở đây là cho MỖI máy.");
+        gap(content,8);
+        notice(content,"LƯU Ý 24/7",
+            "Chạy liên tục cần Cloud Host có đủ tài nguyên hoạt động 24/24. Tổng tài nguyên cần thiết tăng theo số máy chạy cùng lúc và máy chủ/lưu trữ/băng thông có thể tính phí.");
+        gap(content,12);
+
+        TextView save=btn("＋  Tạo "+amount[0]+" cấu hình độc lập",true);
         save.setOnClickListener(v->{
-            String base=name.getText().toString().trim();if(base.isEmpty()){toast("Nhập tên hoặc tiền tố cho máy.");return;}
-            int c=new int[]{2,4,6,8}[cpu.getSelectedItemPosition()];
-            int[] rr={2,4,6,8,16};int r=rr[ram.getSelectedItemPosition()];
-            int[] dd={16,32,64,128,200};int ds=dd[disk.getSelectedItemPosition()];
-            int amount=n[0];String version=os.getSelectedItem().toString();
-            for(int x=1;x<=amount;x++){
-                JSONObject obj=new JSONObject();
+            String base=name.getText().toString().trim();
+            if(base.isEmpty()){toast("Nhập tên hoặc tiền tố máy.");return;}
+            int cores=new int[]{2,4,6,8}[cpu.getSelectedItemPosition()];
+            int ramGb=ram.getProgress()+2;
+            int diskGb=16+disk.getProgress()*8;
+            int total=amount[0];
+            String version=os.getSelectedItem().toString();
+            for(int x=1;x<=total;x++){
+                JSONObject device=new JSONObject();
                 try{
-                    String nm=amount==1?base:base+" "+String.format(Locale.ROOT,"%02d",x);
-                    obj.put("id",UUID.randomUUID().toString());obj.put("name",nm);obj.put("os",version);
-                    obj.put("cpu",c);obj.put("ram",r);obj.put("disk",ds);obj.put("created",System.currentTimeMillis());
-                    devices.put(obj);
+                    String deviceName=total==1?base:base+" "+String.format(Locale.ROOT,"%02d",x);
+                    device.put("id",UUID.randomUUID().toString());
+                    device.put("name",deviceName);
+                    device.put("os",version);
+                    device.put("cpu",cores);
+                    device.put("ram",ramGb);
+                    device.put("disk",diskGb);
+                    device.put("always_on",keepAlive.isChecked());
+                    device.put("created",System.currentTimeMillis());
+                    device.put("cloud_status","draft");
+                    device.put("isolated",true);
+                    devices.put(device);
                 }catch(Exception ignored){}
             }
-            persist();toast("Đã lưu "+amount+" cấu hình máy.");show("devices");
+            persist();
+            toast("Đã lưu "+total+" cấu hình máy độc lập.");
+            show("devices");
         });
-        content.addView(save,lp(-1,50));footer();
+        save.setText("＋  Lưu "+amount[0]+" cấu hình độc lập");
+        content.addView(save,lp(-1,50));
+        footer();
+    }
+    private SeekBar seekBar(int max,int initial){
+        SeekBar s=new SeekBar(this);
+        s.setMax(max);s.setProgress(initial);
+        s.setProgressTintList(android.content.res.ColorStateList.valueOf(BLUE));
+        s.setThumbTintList(android.content.res.ColorStateList.valueOf(BLUE));
+        return s;
+    }
+    private void footer(){
+        gap(content,14);
+        addText(content,"TIDEUS VM BOX  •  CLOUD PHONE MANAGER  •  UI 0.3.0",9,MUTED,false,5);
     }
     private EditText field(String hint,String value){EditText e=new EditText(this);e.setSingleLine(true);e.setTextSize(14);e.setTextColor(INK);e.setHintTextColor(MUTED);e.setHint(hint);e.setText(value);e.setPadding(dp(12),0,dp(12),0);e.setBackground(shape(0xFFF8FAFD,12,LINE));return e;}
     private Spinner spinner(String[] entries){Spinner s=new Spinner(this);ArrayAdapter<String>a=new ArrayAdapter<>(this,android.R.layout.simple_spinner_item,entries);a.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);s.setAdapter(a);s.setBackground(shape(0xFFF8FAFD,12,LINE));return s;}
