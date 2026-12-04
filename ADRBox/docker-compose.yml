@@ -1,0 +1,46 @@
+services:
+  adrbox:
+    build: .
+    container_name: adrbox-storage
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      ADRBOX_DATA_DIR: /data
+      ADRBOX_MAX_FILE_BYTES: ${ADRBOX_MAX_FILE_BYTES:-21474836480}
+      ADRBOX_MAX_STORAGE_BYTES: ${ADRBOX_MAX_STORAGE_BYTES:-53687091200}
+      ADRBOX_MAX_VOLUME_GIB: ${ADRBOX_MAX_VOLUME_GIB:-128}
+    volumes:
+      - ${ADRBOX_DATA_HOST_PATH:-/srv/adrbox/data}:/data
+    expose:
+      - "8787"
+    ports:
+      - "127.0.0.1:8787:8787"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8787/health', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+  caddy:
+    image: caddy:2
+    container_name: adrbox-caddy
+    restart: unless-stopped
+    depends_on:
+      adrbox:
+        condition: service_healthy
+    environment:
+      ADRBOX_DOMAIN: ${ADRBOX_DOMAIN:?Set ADRBOX_DOMAIN in .env}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  caddy_data:
+  caddy_config:
