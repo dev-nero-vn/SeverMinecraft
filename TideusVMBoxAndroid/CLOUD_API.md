@@ -1,4 +1,4 @@
-# Zayvrix Cloud API contract v1.1
+# Zayvrix Cloud API contract v1.2
 
 The Android app is a thin controller. Android guest disks and uploaded files are stored on the Cloud host/storage volume, never inside the installed app package. All public API traffic must use HTTPS.
 
@@ -63,7 +63,9 @@ Console response:
 {"console_url":"https://cloud.example.com/console/session-ticket"}
 ```
 
-The console URL must be a short-lived, single-purpose ticket scoped to the authenticated user and VM. It must use an authenticated VNC/WebSocket gateway (for example, noVNC + websockify). Never expose raw QEMU VNC or ADB ports publicly.
+The console URL must open the real live display of the selected Android guest inside the phone app's embedded WebView. It must be a short-lived, single-purpose ticket scoped to the authenticated user and VM. Serve an interactive noVNC page (or equivalent) connected through an authenticated TLS WebSocket gateway (for example, noVNC + websockify). The gateway must forward pointer/touch, keyboard and supported clipboard input to the selected VM and stream actual display updates back to the viewer; a static screenshot, placeholder page or mock preview does not satisfy this contract. Never expose raw QEMU VNC or ADB ports publicly.
+
+The client controller phone only decodes/renders the remote stream and sends input. QEMU/KVM acceleration and Android guest CPU execution must happen on the Cloud Linux host. The Cloud service must inspect the host's KVM availability and capabilities; it must not query, reserve or require KVM/root on the controller phone. This is different from local Android virtualization projects such as DroidVM, whose root/KVM/Gunyah/GenieZone requirements apply to the device running the guest locally.
 
 ## Cloud storage quota
 `GET /api/v1/storage/usage`
