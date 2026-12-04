@@ -16,7 +16,7 @@ Android-only thin client for managing Android Box instances hosted on Cloud Linu
 ## Live VM screen and hardware virtualization
 - Tap **Xem màn hình VM** on a VM card to open the real remote console inside the app.
 - The Cloud API must return a short-lived console ticket backed by a live Android guest display through noVNC/websockify or an equivalent authenticated WebSocket streaming gateway. Pointer/touch and keyboard events must be forwarded to that VM.
-- The phone renders the remote stream and sends control input only. Android guest compute and hardware acceleration run on the Cloud host. Cloud host KVM availability is checked server-side.
+- The phone renders the remote stream and sends control input only. Android guest compute and hardware acceleration run on the Cloud host. Cloud host KVM availability is checked server-side; the client must not infer or use the controller phone CPU as the VM CPU.
 - This architecture differs from DroidVM-style local virtualization, which requires compatible on-device hardware and root. Those local requirements are not required of the Zayvrix controller handset.
 
 ## Storage model
