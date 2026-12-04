@@ -1,4 +1,4 @@
-# Zayvrix Android Cloud Client 0.9.0
+# Zayvrix Android Cloud Client 0.9.1
 
 Android-only thin client for managing Android Box instances hosted on Cloud Linux.
 
@@ -10,7 +10,14 @@ Android-only thin client for managing Android Box instances hosted on Cloud Linu
 - Upload from Android's document picker using a bounded 64 KiB streaming buffer. The app does not create a complete temporary copy of the selected file.
 - Delete uploaded files from the Cloud vault.
 - HTTPS-only API configuration and bearer access token storage in app-private preferences.
-- Remote console opened in an embedded WebView using a short-lived HTTPS console ticket.
+- Live VM console opened inside the phone app's embedded WebView using a short-lived HTTPS console ticket. The view is intended for a real noVNC/WebSocket screen stream and touch/keyboard input, not a static screenshot.
+- Hardware-virtualization information chip clarifying that KVM/QEMU acceleration belongs to the remote Cloud Linux host. The controller phone's CPU/SoC is not used to execute the Android guest; DroidVM-style on-device root/KVM requirements do not apply to the thin client.
+
+## Live VM screen and hardware virtualization
+- Tap **Xem màn hình VM** on a VM card to open the real remote console inside the app.
+- The Cloud API must return a short-lived console ticket backed by a live Android guest display through noVNC/websockify or an equivalent authenticated WebSocket streaming gateway. Pointer/touch and keyboard events must be forwarded to that VM.
+- The phone renders the remote stream and sends control input only. Android guest compute and hardware acceleration run on the Cloud host. Cloud host KVM availability is checked server-side.
+- This architecture differs from DroidVM-style local virtualization, which requires compatible on-device hardware and root. Those local requirements are not required of the Zayvrix controller handset.
 
 ## Storage model
 - The Android guest OS, apps and guest data live on a separate Cloud QCOW2 disk for each VM. They do not become part of the Zayvrix APK or the handset app's private storage.
