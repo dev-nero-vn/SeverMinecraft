@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: adrbox-storage
+    runtime: docker
+    plan: starter
+    region: singapore
+    dockerfilePath: ADRBox/Dockerfile
+    dockerContext: ADRBox
+    autoDeployTrigger: off
+    healthCheckPath: /health
+    disk:
+      name: adrbox-persistent-data
+      mountPath: /data
+      sizeGB: 10
+    envVars:
+      - key: ADRBOX_DATA_DIR
+        value: /data
+      - key: ADRBOX_API_KEY
+        generateValue: true
+      - key: ADRBOX_MAX_FILE_BYTES
+        value: "4294967296"
+      - key: ADRBOX_MAX_STORAGE_BYTES
+        value: "8589934592"
+      - key: ADRBOX_MAX_VOLUME_GIB
+        value: "64"
