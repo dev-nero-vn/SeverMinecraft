@@ -1,7 +1,7 @@
-name: Build Zayvrix Android APK
+name: Build Zayvrix Android Cloud APK
 on:
   push:
-    branches: [tideus-vm-box]
+    branches: [zayvrix-cloud-android]
     paths:
       - "TideusVMBoxAndroid/**"
       - ".github/workflows/tideus-vm-box-android.yml"
@@ -25,6 +25,6 @@ jobs:
         working-directory: TideusVMBoxAndroid
       - uses: actions/upload-artifact@v4
         with:
-          name: Zayvrix-Android-APK
+          name: Zayvrix-Android-Cloud-APK
           path: TideusVMBoxAndroid/app/build/outputs/apk/debug/app-debug.apk
           retention-days: 30
