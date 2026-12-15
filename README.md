@@ -1,49 +1,50 @@
-# Tirror
+# TIDEUS Virtual Engine
 
-**Tirror** là bộ ứng dụng Windows + Android để chiếu màn hình Android lên PC qua Wi‑Fi nội bộ.
+**TIDEUS** is a Windows PC monitor/controller with an Android companion. It is designed for a PC and phone you own.
 
-## Tính năng
+## Download builds
+When GitHub Actions completes successfully, open the **Actions** tab and download these workflow artifacts:
+- `TIDEUS-Windows-EXE` — Windows executable
+- `TIDEUS-Android-APK` — Android debug APK
+- `TIDEUS-Source` — source archive
 
-- PC hiển thị mã ghép nối sáu chữ số có thời hạn và QR.
-- Android nhập mã hoặc quét QR; PC phải xác nhận yêu cầu ghép nối.
-- Thiết bị đã tin cậy được lưu để chọn và kết nối lại.
-- Android dùng quyền MediaProjection của hệ thống, mã hóa H.264 bằng MediaCodec và truyền video qua TCP nội bộ.
-- Windows xác thực thiết bị bằng HMAC, nhận H.264 và giải mã bằng FFmpeg trong một cửa sổ xem màn hình riêng, có thể phóng to hoặc thu nhỏ.
-- Giao diện Windows: Trang chủ, Thiết bị, Lịch sử, Cài đặt, Trợ giúp, Giới thiệu. Cửa sổ xem màn hình Android tự bật riêng khi bắt đầu chiếu.
-- Giao diện Android tối ưu cảm ứng: Trang chủ/nhập mã/quét QR, Thiết bị, Lịch sử, Cài đặt, Trợ giúp, Giới thiệu và màn hình Đang chiếu.
-- Không hỗ trợ USB. Kết nối chỉ qua Wi‑Fi.
+The workflow verifies the source archive checksum, runs the Windows Python tests, builds and smoke-tests the EXE, then builds and lints the Android APK.
 
-## Build tự động
+## Features
+- Monitor CPU utilization, physical cores/threads, current frequency, physical RAM and Windows pagefile.
+- Report firmware virtualization state.
+- Monitor BlueStacks process state and best-effort NVIDIA GPU utilization, VRAM and temperature when `nvidia-smi` is installed.
+- Detect display refresh rates and request 240 Hz only if Windows reports the mode at the current resolution.
+- Pair Android with Windows using an expiring one-time code and HTTPS. The PC stores token hashes; Android encrypts its token with Android Keystore.
+- Use Tailscale private networking for same-Wi-Fi and cross-network connections without opening a public router port.
+- Remotely launch/stop BlueStacks, apply a bounded host CPU-affinity profile, and request supported 240 Hz mode.
 
-Mỗi lần push lên nhánh `main`, GitHub Actions sẽ:
-1. Chạy kiểm thử ghép nối và bộ nhận H.264.
-2. Build Tirror.exe trên Windows runner và smoke-test lúc khởi động.
-3. Build APK Android và cài/mở trên Android emulator.
-4. Đóng gói EXE + APK vào artifact `Tirror-APK-EXE-ZIP`.
+## Install / connect
+1. Install Tailscale on the Windows PC and Android phone; sign both into the same private tailnet.
+2. On Windows, create a TLS certificate for the PC's Tailscale MagicDNS name with `tailscale cert YOUR-PC-NAME.YOUR-TAILNET.ts.net`.
+3. Put the generated certificate and key in `windows/certs/device.crt` and `windows/certs/device.key` in the extracted source before running the PC app, or set `TIDEUS_CERT` and `TIDEUS_KEY`.
+4. Run `windows/run_windows.bat` (Python 3.11+ required). For the EXE, use the GitHub Actions artifact.
+5. Run `windows/allow_tailscale_firewall.ps1` as Administrator to allow port 8765 only from Tailscale IPv4 addresses.
+6. Open TIDEUS PC and copy its HTTPS address and pairing code into TIDEUS Mobile. Pair once; the phone stores its credential securely.
 
-APK CI là debug-signed để thử nghiệm. EXE Windows có thông tin nhà phát triển LEHAITRIEU trong thuộc tính file. Chữ ký số Authenticode chỉ được gắn khi cấu hình chứng thư Code Signing đáng tin cậy trong GitHub Actions; không dùng chứng thư tự ký cho phát hành công khai. Kiểm thử trên emulator không thay thế việc thử ghép nối với điện thoại Android thật và PC Windows thật trên cùng Wi‑Fi.
+Never port-forward port 8765 or expose the management API directly to the public internet. Keep Windows Firewall enabled.
 
-## Cách sử dụng
-
-1. Mở Tirror trên PC và cho phép ứng dụng trên Windows Firewall ở mạng Private.
-2. Mở Tirror trên Android cùng mạng Wi‑Fi.
-3. Nhập mã hiển thị trên PC hoặc quét QR.
-4. Chấp thuận yêu cầu ghép nối trên PC.
-5. Chọn PC đã lưu, nhấn Chiếu lại/Bắt đầu chiếu và cấp quyền chia sẻ màn hình Android.
-6. Cửa sổ xem màn hình sẽ tự bật riêng trên Windows; có thể đóng cửa sổ xem mà không ngắt phiên chiếu.
-
-## Giới hạn hiện tại
-
-- Chiếu video Android → Windows, chưa có điều khiển ngược chuột/bàn phím từ PC.
-- Chưa chuyển tiếp âm thanh.
-- MediaProjection bắt buộc Android xác nhận quyền chia sẻ màn hình trước phiên chiếu.
-- Hiệu năng thực tế phụ thuộc bộ mã hóa phần cứng Android, độ ổn định Wi‑Fi và khả năng giải mã PC.
-
-## Kiểm tra cục bộ
-
-Từ thư mục source:
-```bash
-python -m pip install -r desktop/requirements.txt pytest
-python -m compileall -q desktop tests
-python -m pytest -q
+## Build locally
+Windows:
+```powershell
+cd windows
+py -m pip install -r requirements.txt pytest httpx pyinstaller
+py -m pytest -q
+py -m PyInstaller --clean --onefile --windowed --name TideusVirtualEngine --collect-submodules fastapi --collect-submodules uvicorn --collect-submodules pydantic tideus_pc.py
 ```
+
+Android: open `android/` in Android Studio, sync Gradle, then build the debug APK. The CI uses Gradle 8.9, Android Gradle Plugin 8.7.3, JDK 17 and Android SDK 35.
+
+## Hardware facts
+- The 8 GB guest RAM value is a target/profile; it does not create physical RAM. Configure actual guest RAM and CPU in BlueStacks' supported Performance settings.
+- Windows pagefile is disk-backed virtual memory and is much slower than physical RAM.
+- CPU affinity changes which host logical processors BlueStacks may use; it does not create CPU threads or change guest vCPU settings.
+- A 240 Hz request cannot make a monitor support a mode it does not advertise. Game FPS depends on the game, BlueStacks, GPU and monitor.
+
+## Recovery
+The previous Tirror project was retained on branch `archive/tirror-before-tideus` before replacing the default branch.
