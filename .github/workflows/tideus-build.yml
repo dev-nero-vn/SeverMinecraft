@@ -83,6 +83,18 @@ jobs:
       - name: Build and lint APK
         working-directory: TideusVirtualEngine/android
         run: gradle --no-daemon assembleDebug lintDebug
+      - name: Install and launch APK in Android emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          script: |
+            adb install TideusVirtualEngine/android/app/build/outputs/apk/debug/app-debug.apk
+            adb shell monkey -p com.tideus.virtualengine 1
+            sleep 5
+            adb shell pidof com.tideus.virtualengine
       - uses: actions/upload-artifact@v4
         with:
           name: TIDEUS-Android-APK
