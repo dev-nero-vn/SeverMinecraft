@@ -2,7 +2,7 @@
 setlocal
 cd /d "%~dp0..\server-manager"
 if not exist ".venv\Scripts\python.exe" (
-  py -3.11 -m venv .venv
+  py -3 -m venv .venv
   if errorlevel 1 (
     echo Khong tao duoc Python 3.11 environment. Hay cai Python 3.11+ va bat Add Python to PATH.
     pause
