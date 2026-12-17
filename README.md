@@ -1,50 +1,67 @@
-# TIDEUS Virtual Engine
+# Lang Xeko Server Manager
 
-**TIDEUS** is a Windows PC monitor/controller with an Android companion. It is designed for a PC and phone you own.
+Bộ quản lý máy chủ Minecraft tự host tại nhà. Máy tính Windows chạy server Minecraft; trang web quản trị mở trên LAN/Wi-Fi; APK Android là ứng dụng điều khiển để mở cùng trang quản trị trên điện thoại.
 
-## Download builds
-When GitHub Actions completes successfully, open the **Actions** tab and download these workflow artifacts:
-- `TIDEUS-Windows-EXE` — Windows executable
-- `TIDEUS-Android-APK` — Android debug APK
-- `TIDEUS-Source` — source archive
+## Có gì trong bản đầu
 
-The workflow verifies the source archive checksum, runs the Windows Python tests, builds and smoke-tests the EXE, then builds and lints the Android APK.
+- Paper (plugin) hoặc Fabric (mod phía server), tải tự động từ nguồn dự án chính thức.
+- Geyser + Floodgate để Java và Bedrock cùng vào một server.
+- Kho tìm kiếm/cài plugin hoặc mod từ Modrinth; tải lên và gỡ tệp JAR.
+- Bảng điều khiển web responsive: trạng thái, IP, cổng, console/log, cấu hình, sao lưu ZIP.
+- Địa chỉ LAN tự phát hiện: Java mặc định TCP 25565; Bedrock mặc định TCP/UDP 19132.
+- Xác thực mật khẩu quản trị, hash PBKDF2, token phiên; script cho Windows Firewall và tự chạy khi đăng nhập Windows.
+- APK Android để mở và lưu địa chỉ trang quản trị của host.
 
-## Features
-- Monitor CPU utilization, physical cores/threads, current frequency, physical RAM and Windows pagefile.
-- Report firmware virtualization state.
-- Monitor BlueStacks process state and best-effort NVIDIA GPU utilization, VRAM and temperature when `nvidia-smi` is installed.
-- Detect display refresh rates and request 240 Hz only if Windows reports the mode at the current resolution.
-- Pair Android with Windows using an expiring one-time code and HTTPS. The PC stores token hashes; Android encrypts its token with Android Keystore.
-- Use Tailscale private networking for same-Wi-Fi and cross-network connections without opening a public router port.
-- Remotely launch/stop BlueStacks, apply a bounded host CPU-affinity profile, and request supported 240 Hz mode.
+## Cấu trúc chạy
 
-## Install / connect
-1. Install Tailscale on the Windows PC and Android phone; sign both into the same private tailnet.
-2. On Windows, create a TLS certificate for the PC's Tailscale MagicDNS name with `tailscale cert YOUR-PC-NAME.YOUR-TAILNET.ts.net`.
-3. Put the generated certificate and key in `windows/certs/device.crt` and `windows/certs/device.key` in the extracted source before running the PC app, or set `TIDEUS_CERT` and `TIDEUS_KEY`.
-4. Run `windows/run_windows.bat` (Python 3.11+ required). For the EXE, use the GitHub Actions artifact.
-5. Run `windows/allow_tailscale_firewall.ps1` as Administrator to allow port 8765 only from Tailscale IPv4 addresses.
-6. Open TIDEUS PC and copy its HTTPS address and pairing code into TIDEUS Mobile. Pair once; the phone stores its credential securely.
+**Host Windows**: chạy windows/run_windows.bat. Đây là máy chạy tiến trình Java của Minecraft và cần được bật trong lúc chơi.
 
-Never port-forward port 8765 or expose the management API directly to the public internet. Keep Windows Firewall enabled.
+**Trang web quản trị**: mở http://IP-MAY-HOST:8787 từ trình duyệt bất kỳ cùng Wi-Fi.
 
-## Build locally
-Windows:
-```powershell
-cd windows
-py -m pip install -r requirements.txt pytest httpx pyinstaller
-py -m pytest -q
-py -m PyInstaller --clean --onefile --windowed --name TideusVirtualEngine --collect-submodules fastapi --collect-submodules uvicorn --collect-submodules pydantic tideus_pc.py
-```
+**Android APK**: cài APK, nhập URL trang quản trị ở cùng Wi-Fi, sau đó đăng nhập bằng mật khẩu xuất hiện trong cửa sổ host lần chạy đầu tiên.
 
-Android: open `android/` in Android Studio, sync Gradle, then build the debug APK. The CI uses Gradle 8.9, Android Gradle Plugin 8.7.3, JDK 17 and Android SDK 35.
+## Cài và chạy trên Windows 10/11
 
-## Hardware facts
-- The 8 GB guest RAM value is a target/profile; it does not create physical RAM. Configure actual guest RAM and CPU in BlueStacks' supported Performance settings.
-- Windows pagefile is disk-backed virtual memory and is much slower than physical RAM.
-- CPU affinity changes which host logical processors BlueStacks may use; it does not create CPU threads or change guest vCPU settings.
-- A 240 Hz request cannot make a monitor support a mode it does not advertise. Game FPS depends on the game, BlueStacks, GPU and monitor.
+1. Cài Java 21 trở lên (64-bit) và Python 3.11 trở lên.
+2. Giải nén gói LangXeko-Windows-Host vào một thư mục riêng.
+3. Chạy windows/run_windows.bat. Lần đầu sẽ tự tạo môi trường Python và cài thư viện.
+4. Lưu mật khẩu quản trị được in trong cửa sổ console.
+5. Mở http://127.0.0.1:8787 trên host hoặc http://IP-LAN:8787 trên điện thoại cùng Wi-Fi.
+6. Trong Tổng quan, chọn Paper hoặc Fabric, phiên bản Minecraft rồi bấm cài server.
+7. Đọc Minecraft EULA, đánh dấu xác nhận, rồi mới bấm Khởi động.
+8. Bấm Cài Geyser + Floodgate. Khởi động server một lần để Geyser sinh config, bấm Áp dụng cấu hình Bedrock, rồi restart.
 
-## Recovery
-The previous Tirror project was retained on branch `archive/tirror-before-tideus` before replacing the default branch.
+Chạy windows/allow_lan_firewall.ps1 bằng PowerShell Run as Administrator nếu Windows Firewall chưa cho phép kết nối. Script chỉ mở cổng Minecraft và giới hạn trang quản trị vào LocalSubnet trên hồ sơ Private.
+
+Để tự mở trình quản lý khi đăng nhập Windows, chạy windows/install_autostart.ps1. Tùy chọn tự mở server nằm trong Cấu hình của trang quản trị.
+
+## Kết nối trong mạng nhà
+
+| Phiên bản | Địa chỉ | Cổng | Giao thức |
+|---|---|---:|---|
+| Java | IP-LAN-của-host | 25565 | TCP |
+| Bedrock (điện thoại) | IP-LAN-của-host | 19132 | UDP và TCP |
+| Trang quản trị | http://IP-LAN-của-host:8787 | 8787 | HTTP trong LAN |
+
+Ví dụ: nếu trang quản trị hiển thị IP 192.168.1.20, Java nhập 192.168.1.20:25565, Bedrock nhập IP 192.168.1.20, cổng 19132.
+
+Các địa chỉ này dùng trong cùng mạng LAN/Wi-Fi. Người chơi ở mạng khác không tự vào được; cần cấu hình mạng riêng hoặc dịch vụ tunnel hỗ trợ UDP. Không chuyển tiếp cổng 8787 của trang quản trị ra Internet.
+
+## Paper, Fabric và khả năng chơi chung
+
+- Paper + Geyser + Floodgate là cấu hình mặc định nên chọn nếu ưu tiên Java + Bedrock và plugin.
+- Fabric mở thư mục mods và cho cài mod server-side. Mod bắt buộc cài ở client Java không tự được cài cho Bedrock.
+- Geyser chuyển đổi giao thức, không biến toàn bộ mod Java thành addon Bedrock. Mod thêm block, item, giao diện hoặc cơ chế client-side có thể không tương thích với Bedrock.
+- Không có giới hạn người chơi nhỏ do ứng dụng ép đặt; max-players có thể chỉnh cao. Số người chơi thực tế vẫn phụ thuộc CPU, RAM, ổ đĩa và đường truyền của host.
+
+## Bảo mật và dữ liệu
+
+- Đổi mật khẩu mặc định ở tab Cấu hình.
+- Không chia sẻ mật khẩu quản trị. Không cài JAR không rõ nguồn.
+- Dữ liệu server, thế giới, plugin/mod và backup nằm trong server-manager/data/.
+- Không mở trang quản trị ra Internet và không tắt Windows Firewall.
+- Backup nên thực hiện khi server đã dừng.
+
+## Build
+
+GitHub Actions tự kiểm tra backend Python và build APK Android. Tải APK từ tab Actions → Build Lang Xeko → Artifacts → LangXeko-Android-APK; gói host Windows nằm trong artifact LangXeko-Windows-Host.
