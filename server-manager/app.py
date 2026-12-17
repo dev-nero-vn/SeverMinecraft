@@ -306,7 +306,7 @@ def required_java_major() -> int:
 def java_runtime_major(java: str) -> int:
     completed = subprocess.run([java, "-version"], capture_output=True, text=True, timeout=10)
     output = (completed.stdout or "") + (completed.stderr or "")
-    match = re.search(r'version "\\s*(?:1\\.)?(\\d+)', output)
+    match = re.search(r'version "\s*(?:1\.)?(\d+)', output)
     if not match:
         raise RuntimeError("Không đọc được phiên bản Java. Hãy cài JDK 17/21/25 phù hợp.")
     return int(match.group(1))
