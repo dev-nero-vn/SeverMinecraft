@@ -22,7 +22,7 @@ Bộ quản lý máy chủ Minecraft tự host tại nhà. Máy tính Windows ch
 
 ## Cài và chạy trên Windows 10/11
 
-1. Cài Java 21 trở lên (64-bit) và Python 3.11 trở lên.
+1. Cài Java 25 trở lên (64-bit) để chạy bản Minecraft mới nhất; với Minecraft 1.20–1.21.11 cần Java 21, Minecraft 1.17–1.19 cần Java 17. Cài Python 3.11 trở lên.
 2. Giải nén gói LangXeko-Windows-Host vào một thư mục riêng.
 3. Chạy windows/run_windows.bat. Lần đầu sẽ tự tạo môi trường Python và cài thư viện.
 4. Lưu mật khẩu quản trị được in trong cửa sổ console.
