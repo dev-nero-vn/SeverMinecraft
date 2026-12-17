@@ -51,7 +51,7 @@ def load_settings() -> dict[str, Any]:
             data.setdefault("ram_gb", 4)
             data.setdefault("server_port", 25565)
             data.setdefault("bedrock_port", 19132)
-            data.setdefault("max_players", 10000)
+            data.setdefault("max_players", 2147483647)
             data.setdefault("motd", "Lang Xeko - Minecraft Server")
             data.setdefault("eula_accepted", False)
             data.setdefault("auto_start_server", False)
@@ -70,7 +70,7 @@ def load_settings() -> dict[str, Any]:
         "ram_gb": 4,
         "server_port": 25565,
         "bedrock_port": 19132,
-        "max_players": 10000,
+        "max_players": 2147483647,
         "motd": "Lang Xeko - Minecraft Server",
         "eula_accepted": False,
         "auto_start_server": False,
@@ -288,15 +288,13 @@ def required_java_major() -> int:
     version = str(SETTINGS.get("game_version", "latest"))
     if version == "latest":
         return 25
-    parts = version.split(".")
-    try:
-        major = int(parts[0])
-        minor = int(parts[1]) if len(parts) > 1 else 0
-    except ValueError:
+    match = re.match(r"^(\\d+)\\.(\\d+)(?:\\.(\\d+))?", version)
+    if not match:
         return 25
+    major, minor, patch = (int(match.group(1)), int(match.group(2)), int(match.group(3) or 0))
     if major >= 26:
         return 25
-    if major == 1 and minor >= 20:
+    if major == 1 and (minor >= 21 or (minor == 20 and patch >= 5)):
         return 21
     if major == 1 and minor >= 17:
         return 17
