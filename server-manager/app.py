@@ -284,6 +284,34 @@ def pump_output(proc: subprocess.Popen[str]) -> None:
         append_log(line.rstrip("\r\n"))
     proc.stdout.close()
 
+def required_java_major() -> int:
+    version = str(SETTINGS.get("game_version", "latest"))
+    if version == "latest":
+        return 25
+    parts = version.split(".")
+    try:
+        major = int(parts[0])
+        minor = int(parts[1]) if len(parts) > 1 else 0
+    except ValueError:
+        return 25
+    if major >= 26:
+        return 25
+    if major == 1 and minor >= 20:
+        return 21
+    if major == 1 and minor >= 17:
+        return 17
+    return 8
+
+
+def java_runtime_major(java: str) -> int:
+    completed = subprocess.run([java, "-version"], capture_output=True, text=True, timeout=10)
+    output = (completed.stdout or "") + (completed.stderr or "")
+    match = re.search(r'version "\\s*(?:1\\.)?(\\d+)', output)
+    if not match:
+        raise RuntimeError("Không đọc được phiên bản Java. Hãy cài JDK 17/21/25 phù hợp.")
+    return int(match.group(1))
+
+
 def start_server() -> dict[str, Any]:
     global PROCESS
     with PROCESS_LOCK:
@@ -293,7 +321,20 @@ def start_server() -> dict[str, Any]:
             raise RuntimeError("Chưa cài server. Hãy cài Paper hoặc Fabric trước.")
         java = shutil.which("java")
         if not java:
-            raise RuntimeError("Không tìm thấy Java trong PATH. Cài Java 21 trở lên rồi mở lại ứng dụng.")
+            raise RuntimeError("Không tìm thấy Java trong PATH. Hãy cài Java phù hợp với phiên bản Minecraft rồi mở lại ứng dụng.")
+        required_java = required_java_major()
+        installed_java = java_runtime_major(java)
+        if installed_java < required_java:
+            raise RuntimeError(
+                f"Minecraft {SETTINGS['game_version']} cần Java {required_java} trở lên; "
+                f"máy hiện có Java {installed_java}. Hãy cài đúng phiên bản Java rồi khởi động lại."
+            )
+        available_ram_gb = psutil.virtual_memory().total // (1024 ** 3)
+        if int(SETTINGS["ram_gb"]) > max(1, available_ram_gb - 1):
+            raise RuntimeError(
+                f"Bạn đang cấp {SETTINGS['ram_gb']} GB cho server nhưng máy chỉ có khoảng "
+                f"{available_ram_gb} GB RAM tổng. Hãy giảm RAM server để chừa bộ nhớ cho Windows."
+            )
         if not SETTINGS.get("eula_accepted"):
             raise RuntimeError("Bạn cần đọc và đồng ý Minecraft EULA trong bảng điều khiển trước khi chạy.")
         (SERVER_DIR / "eula.txt").write_text("eula=true\n", encoding="utf-8")
