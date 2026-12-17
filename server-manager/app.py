@@ -288,7 +288,7 @@ def required_java_major() -> int:
     version = str(SETTINGS.get("game_version", "latest"))
     if version == "latest":
         return 25
-    match = re.match(r"^(\\d+)\\.(\\d+)(?:\\.(\\d+))?", version)
+    match = re.match(r"^(\d+)\.(\d+)(?:\.(\d+))?", version)
     if not match:
         return 25
     major, minor, patch = (int(match.group(1)), int(match.group(2)), int(match.group(3) or 0))
