@@ -77,11 +77,11 @@ def load_settings() -> dict[str, Any]:
         "bridge_installed": False,
     }
     save_settings(data)
-    print("\\n" + "=" * 58)
+    print("\n" + "=" * 58)
     print("LANG XEKO SERVER MANAGER - MAT KHAU QUAN TRI LAN DAU")
     print(initial_password)
     print("Hay luu mat khau nay. Ban co the doi trong muc Cai dat.")
-    print("=" * 58 + "\\n")
+    print("=" * 58 + "\n")
     return data
 
 def save_settings(data: dict[str, Any]) -> None:
@@ -241,11 +241,11 @@ def write_properties() -> None:
         "server-ip": "",
         "server-port": str(SETTINGS["server_port"]),
         "max-players": str(SETTINGS["max_players"]),
-        "motd": str(SETTINGS["motd"]).replace("\\n", " ")[:120],
+        "motd": str(SETTINGS["motd"]).replace("\n", " ")[:120],
         "online-mode": "true",
         "enable-query": "false",
     })
-    path.write_text("\\n".join(f"{key}={value}" for key, value in values.items()) + "\\n", encoding="utf-8")
+    path.write_text("\n".join(f"{key}={value}" for key, value in values.items()) + "\n", encoding="utf-8")
 
 def local_ipv4() -> list[str]:
     found: set[str] = set()
@@ -273,7 +273,7 @@ def append_log(line: str) -> None:
     LOGS.append(line)
     try:
         with LOG_PATH.open("a", encoding="utf-8") as file:
-            file.write(line + "\\n")
+            file.write(line + "\n")
     except OSError:
         pass
 
@@ -281,7 +281,7 @@ def pump_output(proc: subprocess.Popen[str]) -> None:
     if proc.stdout is None:
         return
     for line in iter(proc.stdout.readline, ""):
-        append_log(line.rstrip("\\r\\n"))
+        append_log(line.rstrip("\r\n"))
     proc.stdout.close()
 
 def start_server() -> dict[str, Any]:
@@ -296,7 +296,7 @@ def start_server() -> dict[str, Any]:
             raise RuntimeError("Không tìm thấy Java trong PATH. Cài Java 21 trở lên rồi mở lại ứng dụng.")
         if not SETTINGS.get("eula_accepted"):
             raise RuntimeError("Bạn cần đọc và đồng ý Minecraft EULA trong bảng điều khiển trước khi chạy.")
-        (SERVER_DIR / "eula.txt").write_text("eula=true\\n", encoding="utf-8")
+        (SERVER_DIR / "eula.txt").write_text("eula=true\n", encoding="utf-8")
         write_properties()
         args = [
             java, "-Xms1G", f"-Xmx{int(SETTINGS['ram_gb'])}G",
@@ -320,7 +320,7 @@ def stop_server() -> dict[str, Any]:
         return {"ok": True, "message": "Server hiện không chạy."}
     try:
         if proc.stdin:
-            proc.stdin.write("stop\\n")
+            proc.stdin.write("stop\n")
             proc.stdin.flush()
         try:
             proc.wait(timeout=35)
@@ -446,7 +446,7 @@ def get_settings(_: None = Depends(require_auth)):
 def update_settings(body: SettingsBody, _: None = Depends(require_auth)):
     data = body.model_dump(exclude_none=True)
     if "motd" in data:
-        data["motd"] = data["motd"].replace("\\r", " ").replace("\\n", " ").strip()[:120]
+        data["motd"] = data["motd"].replace("\r", " ").replace("\n", " ").strip()[:120]
     SETTINGS.update(data)
     save_settings(SETTINGS)
     if (SERVER_DIR / "server.properties").exists():
@@ -463,12 +463,12 @@ def logs(limit: int = 160, _: None = Depends(require_auth)):
 
 @app.post("/api/console")
 def console(body: CommandBody, _: None = Depends(require_auth)):
-    if "\\n" in body.command or "\\r" in body.command:
+    if "\n" in body.command or "\r" in body.command:
         raise HTTPException(status_code=400, detail="Mỗi lần chỉ gửi một lệnh.")
     if not server_running() or PROCESS is None or PROCESS.stdin is None:
         raise HTTPException(status_code=409, detail="Server chưa chạy.")
     try:
-        PROCESS.stdin.write(body.command.strip() + "\\n")
+        PROCESS.stdin.write(body.command.strip() + "\n")
         PROCESS.stdin.flush()
         return {"ok": True}
     except OSError as exc:
