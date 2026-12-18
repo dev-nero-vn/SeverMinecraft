@@ -1,0 +1,14 @@
+{
+  "name": "tideus-link-relay",
+  "version": "1.0.0",
+  "private": true,
+  "description": "TLS WebSocket relay for Tideus Link Android remote-control sessions",
+  "scripts": {
+    "start": "node server.js",
+    "check": "node --check server.js && node --check test_relay.js",
+    "test": "node test_relay.js"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

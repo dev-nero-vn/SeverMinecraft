@@ -1,0 +1,67 @@
+name: Build Tideus Link APKs
+
+on:
+  push:
+    branches: [tideus-link-build]
+    paths:
+      - 'ci/tideus-link-source/**'
+      - 'tideus-link-relay/**'
+      - '.github/workflows/tideus-link-build.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test-relay:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify relay and reconnect tests
+        working-directory: tideus-link-relay
+        run: npm run check && npm test
+
+  build-android:
+    needs: test-relay
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+      - name: Install Android platform 35
+        run: sdkmanager --install 'platforms;android-35' 'build-tools;35.0.0'
+      - name: Set up Gradle 8.7
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+      - name: Reconstruct source archive
+        run: |
+          cat ci/tideus-link-source/part*.b64 | base64 -d > /tmp/TideusLink-Android-Source.zip
+          unzip -q /tmp/TideusLink-Android-Source.zip -d .
+          test -f tideus-link/settings.gradle.kts
+      - name: Build Host and Remote APKs
+        working-directory: tideus-link
+        run: gradle --no-daemon :host:assembleDebug :controller:assembleDebug --stacktrace
+      - name: Verify and checksum APKs
+        run: |
+          test -s tideus-link/host/build/outputs/apk/debug/host-debug.apk
+          test -s tideus-link/controller/build/outputs/apk/debug/controller-debug.apk
+          mkdir -p apk-output
+          cp tideus-link/host/build/outputs/apk/debug/host-debug.apk apk-output/Tideus-Link-Host-vivo.apk
+          cp tideus-link/controller/build/outputs/apk/debug/controller-debug.apk apk-output/Tideus-Link-Remote-Samsung.apk
+          sha256sum apk-output/*.apk > apk-output/SHA256SUMS.txt
+      - name: Upload APK artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: Tideus-Link-APKs
+          path: apk-output/
+          if-no-files-found: error
+          retention-days: 30
