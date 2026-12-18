@@ -6,6 +6,7 @@ on:
     paths:
       - 'ci/tideus-link-source/**'
       - 'tideus-link-relay/**'
+      - 'patches/**'
       - '.github/workflows/tideus-link-build.yml'
   workflow_dispatch:
 
@@ -60,6 +61,8 @@ jobs:
           unzip -t /tmp/TideusLink-Android-Source.zip
           unzip -q /tmp/TideusLink-Android-Source.zip -d .
           test -f tideus-link/settings.gradle.kts
+      - name: Fix relay state reporting and stale connection feedback
+        run: python3 patches/apply_runtime_diagnostics.py tideus-link
       - name: Build Host and Remote APKs
         working-directory: tideus-link
         run: gradle --no-daemon :host:assembleDebug :controller:assembleDebug --stacktrace
