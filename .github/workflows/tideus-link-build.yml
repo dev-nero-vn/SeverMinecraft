@@ -27,9 +27,6 @@ jobs:
   build-android:
     needs: test-relay
     runs-on: ubuntu-latest
-    env:
-      ANDROID_HOME: /usr/local/lib/android/sdk
-      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
     steps:
       - uses: actions/checkout@v4
       - name: Set up JDK 17
@@ -37,11 +34,13 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - name: Verify runner Android SDK and install platform
-        run: |
-          test -x "$ANDROID_HOME/cmdline-tools/16.0/bin/sdkmanager"
-          yes | "$ANDROID_HOME/cmdline-tools/16.0/bin/sdkmanager" --licenses
-          "$ANDROID_HOME/cmdline-tools/16.0/bin/sdkmanager" --install 'platforms;android-35' 'build-tools;35.0.0'
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          cmdline-tools-version: '15859902'
+          packages: 'platform-tools'
+      - name: Install Android platform 35
+        run: sdkmanager --install 'platforms;android-35' 'build-tools;35.0.0'
       - name: Set up Gradle 8.7
         uses: gradle/actions/setup-gradle@v4
         with:
