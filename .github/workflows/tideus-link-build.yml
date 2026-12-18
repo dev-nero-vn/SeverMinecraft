@@ -44,7 +44,16 @@ jobs:
           gradle-version: '8.7'
       - name: Reconstruct source archive
         run: |
-          cat ci/tideus-link-source/part*.b64 | base64 -d > /tmp/TideusLink-Android-Source.zip
+          cat ci/tideus-link-source/part00.b64 \
+              ci/tideus-link-source/part01.b64 \
+              ci/tideus-link-source/part02.b64 \
+              ci/tideus-link-source/part03.b64 \
+              ci/tideus-link-source/part04.b64 \
+              ci/tideus-link-source/part05.b64 \
+              ci/tideus-link-source/part06.b64 \
+              ci/tideus-link-source/part07a.b64 \
+              ci/tideus-link-source/part07b.b64 \
+              ci/tideus-link-source/part08.b64 | base64 -d > /tmp/TideusLink-Android-Source.zip
           unzip -q /tmp/TideusLink-Android-Source.zip -d .
           test -f tideus-link/settings.gradle.kts
       - name: Build Host and Remote APKs
