@@ -1,0 +1,146 @@
+name: ORVEXA upstream engine builds
+
+on:
+  push:
+    branches:
+      - orvexa-ci-pipeline
+    paths:
+      - ".github/workflows/orvexa-build.yml"
+      - "ORVEXA/**"
+  pull_request:
+    branches:
+      - orvexa-ci-pipeline
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: orvexa-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows-engine:
+    name: Build Windows engine base (Veyra)
+    runs-on: windows-latest
+    steps:
+      - name: Checkout Veyra upstream source
+        uses: actions/checkout@v4
+        with:
+          repository: Artleboss2/Veyra
+          ref: Beta-0.21
+          path: upstream/veyra
+
+      - name: Build Veyra and its installer
+        shell: bash
+        working-directory: upstream/veyra
+        run: |
+          python tools/make_fixtures.py
+          ./build.sh
+          ./Veyra.exe --selftest build/fixtures/veyra-fixture.apk --out build/selftest.json
+
+      - name: Verify installer payload
+        shell: bash
+        working-directory: upstream/veyra
+        run: |
+          ./VeyraSetup.exe --check --check-out build/installer-check.json
+          ./VeyraSetup.exe --extract build/installer-test
+          cmp Veyra.exe build/installer-test/Veyra.exe
+          ./build/installer-test/Veyra.exe --selftest build/fixtures/veyra-fixture.apk --out build/installer-test/selftest.json
+
+      - name: Upload Windows engine binaries
+        uses: actions/upload-artifact@v4
+        with:
+          name: orvexa-windows-engine-base
+          if-no-files-found: error
+          path: |
+            upstream/veyra/Veyra.exe
+            upstream/veyra/VeyraSetup.exe
+            upstream/veyra/build/selftest.json
+            upstream/veyra/build/installer-check.json
+          retention-days: 14
+
+  android-engine:
+    name: Build Android engine base (Wayondroid)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Wayondroid upstream source
+        uses: actions/checkout@v4
+        with:
+          repository: yoro1836/wayondroid
+          ref: dev
+          path: upstream/wayondroid
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+          cache-dependency-path: upstream/wayondroid/**/*.gradle*
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android build packages
+        run: |
+          yes | sdkmanager --licenses
+          sdkmanager "platforms;android-37" "cmake;3.22.1" "ndk;28.2.13676358"
+
+      - name: Build and test Android APK
+        working-directory: upstream/wayondroid
+        run: |
+          chmod +x ./gradlew
+          ./gradlew :app:testDebugUnitTest :app:assembleDebug --no-daemon
+          test -s app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Upload Android APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: orvexa-android-engine-base
+          if-no-files-found: error
+          path: upstream/wayondroid/app/build/outputs/apk/debug/*.apk
+          retention-days: 14
+
+  package-engine-bases:
+    name: Package both engine builds
+    runs-on: ubuntu-latest
+    needs:
+      - windows-engine
+      - android-engine
+    steps:
+      - name: Download Windows build
+        uses: actions/download-artifact@v4
+        with:
+          name: orvexa-windows-engine-base
+          path: package/windows
+
+      - name: Download Android build
+        uses: actions/download-artifact@v4
+        with:
+          name: orvexa-android-engine-base
+          path: package/android
+
+      - name: Add provenance and limitations
+        shell: bash
+        run: |
+          cat > package/BUILD-INFO.txt <<'EOF'
+          ORVEXA upstream engine build bundle
+          This bundle contains separately-built upstream projects, not a unified ORVEXA app.
+          Windows engine base: Veyra Beta-0.21 (MIT), built from Artleboss2/Veyra.
+          Android engine base: Wayondroid dev (GPL-3.0), built from yoro1836/wayondroid.
+          The two applications do not yet share an ORVEXA UI, account system, VM inventory,
+          cloud VM host, or per-instance virtual-chip encryption module.
+          Do not represent this bundle as a complete ORVEXA release.
+          Keep upstream license notices and source obligations with redistributed binaries.
+          EOF
+          cd package
+          7z a -tzip ../ORVEXA-ENGINE-BASES.zip windows android BUILD-INFO.txt
+
+      - name: Upload combined ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: ORVEXA-ENGINE-BASES
+          path: ORVEXA-ENGINE-BASES.zip
+          if-no-files-found: error
+          retention-days: 30
