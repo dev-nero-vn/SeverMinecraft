@@ -108,15 +108,16 @@ jobs:
           cat > package/BUILD-INFO.txt <<'EOF'
           ORVEXA upstream engine build bundle
           This bundle contains separately-built upstream projects, not a unified ORVEXA app.
-          Windows engine base: Veyra Beta-0.21 (MIT), built from Artleboss2/Veyra.
-          Android engine base: Wayondroid dev (GPL-3.0), built from yoro1836/wayondroid.
+          Windows engine base: Veyra Beta-0.21 (MIT), built in this GitHub Actions run from Artleboss2/Veyra.
+          Android engine base: Wayondroid dev APK (GPL-3.0), downloaded from the upstream release and SHA-256 verified.
+          The Android APK was not rebuilt by this workflow.
           The two applications do not yet share an ORVEXA UI, account system, VM inventory,
           cloud VM host, or per-instance virtual-chip encryption module.
           Do not represent this bundle as a complete ORVEXA release.
           Keep upstream license notices and source obligations with redistributed binaries.
           EOF
           cd package
-          7z a -tzip ../ORVEXA-ENGINE-BASES.zip windows android BUILD-INFO.txt
+          zip -qr ../ORVEXA-ENGINE-BASES.zip windows android BUILD-INFO.txt
 
       - name: Upload combined ZIP
         uses: actions/upload-artifact@v4
