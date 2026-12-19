@@ -79,13 +79,17 @@ jobs:
           cache: gradle
           cache-dependency-path: upstream/wayondroid/**/*.gradle*
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v4
-
       - name: Install Android build packages
+        shell: bash
         run: |
-          yes | sdkmanager --licenses
-          sdkmanager "platforms;android-37" "cmake;3.22.1" "ndk;28.2.13676358"
+          echo "ANDROID_HOME=${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          SDKMANAGER="$(command -v sdkmanager || true)"
+          if [ -z "$SDKMANAGER" ]; then
+            SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          fi
+          test -x "$SDKMANAGER" || { echo "sdkmanager not found"; exit 1; }
+          yes | "$SDKMANAGER" --licenses
+          "$SDKMANAGER" --install "platforms;android-37" "cmake;3.22.1" "ndk;28.2.13676358"
 
       - name: Build and test Android APK
         working-directory: upstream/wayondroid
