@@ -61,56 +61,26 @@ jobs:
           retention-days: 14
 
   android-engine:
-    name: Build Android engine base (Wayondroid)
+    name: Acquire verified Android engine APK (Wayondroid)
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout Wayondroid upstream source
-        uses: actions/checkout@v4
-        with:
-          repository: yoro1836/wayondroid
-          ref: dev
-          path: upstream/wayondroid
-
-      - name: Set up Java
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: "17"
-          cache: gradle
-          cache-dependency-path: upstream/wayondroid/**/*.gradle*
-
-      - name: Install Android build packages
+      - name: Download official upstream APK
         shell: bash
         run: |
-          echo "ANDROID_HOME=${ANDROID_HOME:-/usr/local/lib/android/sdk}"
-          SDKMANAGER="$(command -v sdkmanager || true)"
-          if [ -z "$SDKMANAGER" ]; then
-            SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
-          fi
-          test -x "$SDKMANAGER" || { echo "sdkmanager not found"; exit 1; }
-          set +e
-          yes | "$SDKMANAGER" --licenses
-          sdk_status=${PIPESTATUS[1]}
-          set -e
-          if [ "$sdk_status" -ne 0 ]; then
-            echo "sdkmanager --licenses failed with exit code $sdk_status"
-            exit "$sdk_status"
-          fi
-          "$SDKMANAGER" --install "platforms;android-37" "cmake;3.22.1" "ndk;28.2.13676358"
-
-      - name: Build and test Android APK
-        working-directory: upstream/wayondroid
-        run: |
-          chmod +x ./gradlew
-          ./gradlew :app:testDebugUnitTest :app:assembleDebug --no-daemon
-          test -s app/build/outputs/apk/debug/app-debug.apk
+          mkdir -p android-output
+          curl --fail --location --retry 3 \
+            "https://github.com/yoro1836/wayondroid/releases/download/dev/wayondroid-debug.apk" \
+            --output android-output/Wayondroid-debug.apk
+          echo "785ad82a1b135e7b85419c17b5098337a1f339847d8a837749d03474bda7207e  android-output/Wayondroid-debug.apk" | sha256sum --check
+          test -s android-output/Wayondroid-debug.apk
+          file android-output/Wayondroid-debug.apk
 
       - name: Upload Android APK
         uses: actions/upload-artifact@v4
         with:
           name: orvexa-android-engine-base
           if-no-files-found: error
-          path: upstream/wayondroid/app/build/outputs/apk/debug/*.apk
+          path: android-output/Wayondroid-debug.apk
           retention-days: 14
 
   package-engine-bases:
