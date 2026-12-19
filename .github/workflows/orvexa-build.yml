@@ -88,7 +88,14 @@ jobs:
             SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
           fi
           test -x "$SDKMANAGER" || { echo "sdkmanager not found"; exit 1; }
+          set +e
           yes | "$SDKMANAGER" --licenses
+          sdk_status=${PIPESTATUS[1]}
+          set -e
+          if [ "$sdk_status" -ne 0 ]; then
+            echo "sdkmanager --licenses failed with exit code $sdk_status"
+            exit "$sdk_status"
+          fi
           "$SDKMANAGER" --install "platforms;android-37" "cmake;3.22.1" "ndk;28.2.13676358"
 
       - name: Build and test Android APK
