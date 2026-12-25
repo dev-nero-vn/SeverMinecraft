@@ -99,26 +99,20 @@ New-Item -ItemType Directory -Path $OutputDirectory -Force | Out-Null
 
 $recommenderPath = Join-Path $root "src\Core\Presets\ResourceRecommender.cs"
 $recommender = [IO.File]::ReadAllText($recommenderPath, [Text.Encoding]::UTF8)
-$oldWarningBlock = @'
-        if (preset.RecommendedMemoryMiB > maxSafeRamMiB)
-        {
-            warning = $"Recommended memory ({preset.RecommendedMemoryMiB / 1024.0:0.#} GB) was adjusted to {recRamMiB / 1024.0:0.#} GB to keep enough memory free for Windows.";
-        }
-'@
-$newWarningBlock = @'
-        if (preset.RecommendedMemoryMiB > maxSafeRamMiB)
-        {
-            warning = $"Recommended memory ({preset.RecommendedMemoryMiB / 1024.0:0.#} GB) was adjusted to {recRamMiB / 1024.0:0.#} GB to keep enough memory free for Windows.";
-        }
-        else if (preset.RecommendedMemoryMiB == maxSafeRamMiB)
-        {
-            warning = $"Guest memory ({recRamMiB / 1024.0:0.#} GB) is at the safe allocation limit for this host; close other applications before starting the VM.";
-        }
-'@
-if (-not $recommender.Contains($oldWarningBlock)) {
-    throw "Expected ResourceRecommender warning logic was not found."
+$condition = "if (preset.RecommendedMemoryMiB > maxSafeRamMiB)"
+if (-not $recommender.Contains($condition)) {
+    throw "ResourceRecommender memory warning condition was not found."
 }
-$recommender = $recommender.Replace($oldWarningBlock, $newWarningBlock)
+$recommender = $recommender.Replace(
+    $condition,
+    "if (preset.RecommendedMemoryMiB >= maxSafeRamMiB)"
+)
+$oldMessage = 'warning = $"Recommended memory ({preset.RecommendedMemoryMiB / 1024.0:0.#} GB) was adjusted to {recRamMiB / 1024.0:0.#} GB to keep enough memory free for Windows.";'
+$newMessage = 'warning = $"Guest memory is {recRamMiB / 1024.0:0.#} GB, at the safe budget of {maxSafeRamMiB / 1024.0:0.#} GB for this host. Keep background applications limited while the VM runs.";'
+if (-not $recommender.Contains($oldMessage)) {
+    throw "ResourceRecommender warning message was not found."
+}
+$recommender = $recommender.Replace($oldMessage, $newMessage)
 SaveUtf8 $recommenderPath $recommender
 
 dotnet test (Join-Path $root "WinQemu.sln") -c Release
