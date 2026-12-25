@@ -97,6 +97,30 @@ if (!(Split-Path $OutputDirectory -IsAbsolute)) { $OutputDirectory = Join-Path $
 if (Test-Path $OutputDirectory) { Remove-Item $OutputDirectory -Recurse -Force }
 New-Item -ItemType Directory -Path $OutputDirectory -Force | Out-Null
 
+$recommenderPath = Join-Path $root "src\Core\Presets\ResourceRecommender.cs"
+$recommender = [IO.File]::ReadAllText($recommenderPath, [Text.Encoding]::UTF8)
+$oldWarningBlock = @'
+        if (preset.RecommendedMemoryMiB > maxSafeRamMiB)
+        {
+            warning = $"Recommended memory ({preset.RecommendedMemoryMiB / 1024.0:0.#} GB) was adjusted to {recRamMiB / 1024.0:0.#} GB to keep enough memory free for Windows.";
+        }
+'@
+$newWarningBlock = @'
+        if (preset.RecommendedMemoryMiB > maxSafeRamMiB)
+        {
+            warning = $"Recommended memory ({preset.RecommendedMemoryMiB / 1024.0:0.#} GB) was adjusted to {recRamMiB / 1024.0:0.#} GB to keep enough memory free for Windows.";
+        }
+        else if (preset.RecommendedMemoryMiB == maxSafeRamMiB)
+        {
+            warning = $"Guest memory ({recRamMiB / 1024.0:0.#} GB) is at the safe allocation limit for this host; close other applications before starting the VM.";
+        }
+'@
+if (-not $recommender.Contains($oldWarningBlock)) {
+    throw "Expected ResourceRecommender warning logic was not found."
+}
+$recommender = $recommender.Replace($oldWarningBlock, $newWarningBlock)
+SaveUtf8 $recommenderPath $recommender
+
 dotnet test (Join-Path $root "WinQemu.sln") -c Release
 if ($LASTEXITCODE -ne 0) { throw "WinQEMU source tests failed." }
 dotnet publish $app -c Release -r win-x64 -p:Platform=x64 --self-contained true -p:DebugType=embedded -o $OutputDirectory
