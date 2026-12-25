@@ -1,55 +1,49 @@
-# TIDEUS NEXUS
+# TIDEUS NEXUS — Native Windows Workspace
 
-**TIDEUS NEXUS** is a branded Windows virtual-machine workspace based on the WinQEMU source archive already stored at the repository root as `winqemufrontend-main.zip`.
+TIDEUS NEXUS is a Windows desktop workspace for embedding and controlling existing application windows inside one resizable grid. It is **not** a virtual machine and does not boot another copy of Windows.
 
-It gives the main Windows installation a separate guest Windows/Linux environment using QEMU and WHPX hardware acceleration. It does **not** add physical CPU cores or RAM: the guest receives a portion of the host laptop's existing resources.
+## Features
 
-## Hardware profile for the Acer Aspire A14-51M in this project
+- Scan visible top-level windows on the Windows desktop.
+- Launch an EXE using the Windows file picker, then attach its window to the workspace.
+- Embed many windows at the same time. The workspace does not impose a fixed four-window cap; cards flow through a scrollable grid with 1–4 columns.
+- Control the embedded app with its normal mouse and keyboard input.
+- Per-window actions: minimize, restore, detach back to the desktop, or send a normal close request.
+- Live system CPU and physical RAM monitoring.
+- Per-process CPU priority selection (Below Normal, Normal, Above Normal, High).
+- Per-process CPU affinity selection, including individual logical processors.
+- Working-set trim for a selected process, with a confirmation step.
+- Animated galaxy/aurora background, dark navy interface, cyan/violet highlights.
+- Optional Windows startup entry and always-on-top mode.
 
-The owner-provided host specification is Intel Core i5-1235U (10 cores / 12 logical processors), 16 GB DDR5-4800 and Intel UHD integrated graphics.
+## Important hardware notes
 
-The branded Windows 11 preset is tuned conservatively:
+CPU priority and processor affinity only adjust Windows scheduling. They do not add CPU cores or overclock the processor. RAM telemetry reports the existing physical memory. The memory optimization button asks Windows to trim one process's working set; it does not create RAM, and the app may need to reload data later.
 
-| Resource | Guest allocation | Reason |
-|---|---:|---|
-| Virtual CPU | 2 vCPU | Leaves logical CPU capacity for host Windows |
-| RAM | 4096 MiB (4 GB) | Windows 11 baseline; leaves most memory to host |
-| Virtual disk | 64 GB QCOW2 | Dynamically allocated; does not pre-allocate the full capacity |
-| Accelerator | Auto / WHPX when available | Uses Windows Hypervisor Platform when enabled |
-| Firmware | UEFI + Secure Boot + TPM 2.0 | Windows 11-compatible guest setup |
+There is no artificial maximum number of embedded windows. Actual capacity depends on the machine's CPU, RAM, GPU and the applications being hosted. Many heavy game windows can use substantial resources.
 
-The 4 GB VM profile is an entry-level guest profile, not a performance upgrade. Running a Windows VM while also running five Roblox clients is likely to make this 16 GB laptop run out of comfortable headroom. Shut down the VM before a heavy gaming session.
+## Window embedding compatibility
 
-## Build the Windows app
+TIDEUS NEXUS uses the Windows native HWND parenting API. Most ordinary desktop windows can be embedded. Some games, exclusive-fullscreen applications, elevated applications, protected windows, or apps using specialized rendering may refuse to embed or may render incorrectly. For games, use windowed or borderless-window mode first. TIDEUS NEXUS runs asInvoker and does not bypass another app's protections or elevation.
 
-1. Keep `winqemufrontend-main.zip` in the repository root.
-2. Open GitHub → Actions → **Build TIDEUS NEXUS**.
-3. Choose **Run workflow** on the main branch.
-4. Download the `TIDEUS-NEXUS-Windows-x64` artifact after the workflow completes.
-5. Extract the artifact and launch `TideusNexus.exe`.
+Always use the per-card **Detach** control before closing TIDEUS NEXUS if an app must be returned to the desktop. On normal app shutdown, TIDEUS NEXUS attempts to detach all hosted windows automatically.
 
-The artifact is a ZIP because WinUI 3 / Windows App SDK applications require companion runtime files; packaging everything into one EXE is not supported by this source project's build setup.
+## Build and download
 
-## First setup
+1. Open this repository's **Actions** tab.
+2. Select **Build TIDEUS NEXUS**.
+3. Choose **Run workflow** on branch `tideus-nexus-roblox`, or wait for the automatic build after a source change.
+4. Open the completed workflow run and download artifact **TIDEUS-NEXUS-Windows-x64**.
+5. Extract the ZIP and run `TideusNexus.exe`.
 
-- In the app, open Settings and use the built-in QEMU runtime installer or point to an existing QEMU installation.
-- Make sure CPU virtualization (Intel VT-x) is enabled in the laptop firmware and Windows Hypervisor Platform is enabled in Windows Features.
-- Create a Windows 11 VM from an official Microsoft Windows 11 ISO.
-- Leave the default 2 vCPU / 4096 MiB RAM profile in place initially. Increase resources only after checking Task Manager on the host.
-- Use the VM's snapshot feature before major guest changes.
+The Windows executable is self-contained and includes the .NET runtime. It is intentionally a real Windows application, not a tiny KB-sized launcher; the output will be many megabytes. The published artifact is compressed as a ZIP for transport.
 
-## Safety and expectations
+## Requirements
 
-- CPU and RAM are shared with the current Windows installation; they are not extra hardware.
-- The app does not overclock the i5-1235U or bypass thermal/power limits.
-- Never allocate all host RAM to a VM. The recommender reserves memory for the main Windows installation.
-- Keep Windows Defender and SmartScreen enabled. Only use official OS installation media.
-- Virtual disk capacity is a maximum; a QCOW2 disk grows as guest data is written.
-- The original WinQEMU source and its MIT license / third-party notices are retained in the extracted build source. TIDEUS NEXUS is an independent rebrand and is not affiliated with QEMU or Microsoft.
+- Windows 10 or Windows 11, x64.
+- No separate .NET installation is required for the self-contained published build.
+- For reliable multi-window control, run ordinary desktop applications at the same privilege level as TIDEUS NEXUS.
 
-## Branding
+## Privacy
 
-- Product: TIDEUS NEXUS
-- Subtitle: VIRTUAL PC WORKSPACE
-- Visual identity: black galaxy, deep navy, cyan orbital ring and violet core
-- App icon source: [TIDEUS-NEXUS.svg](branding/TIDEUS-NEXUS.svg)
+The app enumerates local desktop windows and process information to provide the workspace and resource controls. It has no account sign-in, no cloud service, and no telemetry upload.
