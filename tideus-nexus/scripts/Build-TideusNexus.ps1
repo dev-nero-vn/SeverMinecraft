@@ -77,7 +77,11 @@ foreach ($key in $replacements.Keys) { $xaml = $xaml.Replace($key, $replacements
 $xaml = $xaml.Replace('<Grid x:Name="MainRootGrid" SizeChanged=', '<Grid x:Name="MainRootGrid" Background="#070914" SizeChanged=')
 
 $stars = '<Canvas Grid.RowSpan="3" IsHitTestVisible="False"><Ellipse Canvas.Left="170" Canvas.Top="105" Width="3" Height="3" Fill="#B9D7FF" Opacity="0.55"/><Ellipse Canvas.Left="420" Canvas.Top="205" Width="2" Height="2" Fill="#8CEBFF" Opacity="0.48"/><Ellipse Canvas.Left="690" Canvas.Top="85" Width="3" Height="3" Fill="#D8C7FF" Opacity="0.50"/><Ellipse Canvas.Left="980" Canvas.Top="180" Width="2" Height="2" Fill="#B9D7FF" Opacity="0.45"/><Ellipse Canvas.Left="1190" Canvas.Top="95" Width="3" Height="3" Fill="#8CEBFF" Opacity="0.42"/><Ellipse Canvas.Left="250" Canvas.Top="390" Width="2" Height="2" Fill="#D8C7FF" Opacity="0.42"/><Ellipse Canvas.Left="560" Canvas.Top="470" Width="3" Height="3" Fill="#B9D7FF" Opacity="0.50"/><Ellipse Canvas.Left="850" Canvas.Top="360" Width="2" Height="2" Fill="#8CEBFF" Opacity="0.50"/><Ellipse Canvas.Left="1100" Canvas.Top="510" Width="3" Height="3" Fill="#D8C7FF" Opacity="0.42"/><Ellipse Canvas.Left="1300" Canvas.Top="690" Width="2" Height="2" Fill="#B9D7FF" Opacity="0.55"/></Canvas>'
-$xaml = $xaml.Replace("        </Grid.KeyboardAccelerators>", ("        </Grid.KeyboardAccelerators>" + [Environment]::NewLine + "        " + $stars))
+$rowDefinitionsClose = "        </Grid.RowDefinitions>"
+$rowDefinitionsIndex = $xaml.IndexOf($rowDefinitionsClose)
+if ($rowDefinitionsIndex -lt 0) { throw "Root Grid.RowDefinitions closing tag was not found." }
+$insertAt = $rowDefinitionsIndex + $rowDefinitionsClose.Length
+$xaml = $xaml.Insert($insertAt, [Environment]::NewLine + "        " + $stars)
 SaveUtf8 $xamlPath $xaml
 
 $preset = [IO.File]::ReadAllText($presetPath, [Text.Encoding]::UTF8)
