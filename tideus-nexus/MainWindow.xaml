@@ -1,0 +1,251 @@
+<Window x:Class="TideusNexus.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="TIDEUS NEXUS" Height="940" Width="1540"
+        MinHeight="760" MinWidth="1180" WindowStartupLocation="CenterScreen"
+        Background="#070C16" Foreground="#F2F7FF">
+    <Window.Resources>
+        <Storyboard x:Key="AmbientMotion">
+            <DoubleAnimation Storyboard.TargetName="GlowOneTransform" Storyboard.TargetProperty="X"
+                             From="-35" To="280" Duration="0:0:27" AutoReverse="True" RepeatBehavior="Forever"/>
+            <DoubleAnimation Storyboard.TargetName="GlowOneTransform" Storyboard.TargetProperty="Y"
+                             From="12" To="100" Duration="0:0:19" AutoReverse="True" RepeatBehavior="Forever"/>
+            <DoubleAnimation Storyboard.TargetName="GlowTwoTransform" Storyboard.TargetProperty="X"
+                             From="20" To="-230" Duration="0:0:31" AutoReverse="True" RepeatBehavior="Forever"/>
+            <DoubleAnimation Storyboard.TargetName="GlowTwoTransform" Storyboard.TargetProperty="Y"
+                             From="-45" To="70" Duration="0:0:23" AutoReverse="True" RepeatBehavior="Forever"/>
+            <DoubleAnimation Storyboard.TargetName="GlowThreeTransform" Storyboard.TargetProperty="X"
+                             From="0" To="170" Duration="0:0:35" AutoReverse="True" RepeatBehavior="Forever"/>
+            <DoubleAnimation Storyboard.TargetName="StarOne" Storyboard.TargetProperty="Opacity"
+                             From="0.18" To="0.85" Duration="0:0:3.5" AutoReverse="True" RepeatBehavior="Forever"/>
+            <DoubleAnimation Storyboard.TargetName="StarTwo" Storyboard.TargetProperty="Opacity"
+                             From="0.15" To="0.75" Duration="0:0:4.3" AutoReverse="True" RepeatBehavior="Forever"/>
+            <DoubleAnimation Storyboard.TargetName="StarThree" Storyboard.TargetProperty="Opacity"
+                             From="0.12" To="0.8" Duration="0:0:5.1" AutoReverse="True" RepeatBehavior="Forever"/>
+            <DoubleAnimation Storyboard.TargetName="StarFour" Storyboard.TargetProperty="Opacity"
+                             From="0.2" To="0.88" Duration="0:0:3.9" AutoReverse="True" RepeatBehavior="Forever"/>
+        </Storyboard>
+    </Window.Resources>
+    <Grid ClipToBounds="True">
+        <Grid.Background>
+            <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                <GradientStop Color="#070B15" Offset="0"/>
+                <GradientStop Color="#0A1425" Offset="0.52"/>
+                <GradientStop Color="#080D1A" Offset="1"/>
+            </LinearGradientBrush>
+        </Grid.Background>
+        <Canvas IsHitTestVisible="False" ClipToBounds="True">
+            <Ellipse Width="570" Height="570" Canvas.Left="-200" Canvas.Top="-190" Opacity="0.25">
+                <Ellipse.Fill><RadialGradientBrush><GradientStop Color="#164B86" Offset="0"/><GradientStop Color="#102D57" Offset="0.45"/><GradientStop Color="#00000000" Offset="1"/></RadialGradientBrush></Ellipse.Fill>
+                <Ellipse.RenderTransform><TranslateTransform x:Name="GlowOneTransform"/></Ellipse.RenderTransform>
+            </Ellipse>
+            <Ellipse Width="700" Height="700" Canvas.Right="-300" Canvas.Top="180" Opacity="0.18">
+                <Ellipse.Fill><RadialGradientBrush><GradientStop Color="#5831A5" Offset="0"/><GradientStop Color="#2D245F" Offset="0.43"/><GradientStop Color="#00000000" Offset="1"/></RadialGradientBrush></Ellipse.Fill>
+                <Ellipse.RenderTransform><TranslateTransform x:Name="GlowTwoTransform"/></Ellipse.RenderTransform>
+            </Ellipse>
+            <Ellipse Width="430" Height="430" Canvas.Left="450" Canvas.Bottom="-240" Opacity="0.13">
+                <Ellipse.Fill><RadialGradientBrush><GradientStop Color="#0A8B9A" Offset="0"/><GradientStop Color="#10465D" Offset="0.4"/><GradientStop Color="#00000000" Offset="1"/></RadialGradientBrush></Ellipse.Fill>
+                <Ellipse.RenderTransform><TranslateTransform x:Name="GlowThreeTransform"/></Ellipse.RenderTransform>
+            </Ellipse>
+            <Ellipse x:Name="StarOne" Width="3" Height="3" Canvas.Left="190" Canvas.Top="95" Fill="#B9E8FF" Opacity="0.6"/>
+            <Ellipse x:Name="StarTwo" Width="2" Height="2" Canvas.Left="470" Canvas.Top="210" Fill="#E3D5FF" Opacity="0.5"/>
+            <Ellipse x:Name="StarThree" Width="3" Height="3" Canvas.Left="980" Canvas.Top="115" Fill="#B9E8FF" Opacity="0.5"/>
+            <Ellipse x:Name="StarFour" Width="2" Height="2" Canvas.Left="1260" Canvas.Top="430" Fill="#8DEBFF" Opacity="0.6"/>
+            <Ellipse Width="2" Height="2" Canvas.Left="740" Canvas.Top="70" Fill="#D8E9FF" Opacity="0.35"/>
+            <Ellipse Width="2" Height="2" Canvas.Left="330" Canvas.Top="520" Fill="#D8E9FF" Opacity="0.32"/>
+            <Ellipse Width="3" Height="3" Canvas.Left="1430" Canvas.Top="740" Fill="#BCAEFF" Opacity="0.35"/>
+            <Ellipse Width="2" Height="2" Canvas.Left="850" Canvas.Top="680" Fill="#B9E8FF" Opacity="0.3"/>
+        </Canvas>
+
+        <Grid Margin="18">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="218"/>
+                <ColumnDefinition Width="15"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <Border Grid.Column="0" Background="#D90D1728" BorderBrush="#66345270" BorderThickness="1" CornerRadius="17" Padding="15">
+                <DockPanel LastChildFill="True">
+                    <StackPanel DockPanel.Dock="Top">
+                        <Border Width="48" Height="48" CornerRadius="15" Background="#172E49" BorderBrush="#286A84" BorderThickness="1" HorizontalAlignment="Left">
+                            <TextBlock Text="T" FontSize="29" FontWeight="Bold" Foreground="#36DCEC" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <TextBlock Text="TIDEUS" FontSize="22" FontWeight="Bold" Margin="0,12,0,0"/>
+                        <TextBlock Text="N E X U S" FontSize="11" Foreground="#36DCEC" Margin="1,0,0,0"/>
+                        <TextBlock Text="WINDOW WORKSPACE" FontSize="9" Foreground="#8299B3" Margin="1,8,0,24"/>
+                        <TextBlock Text="WORKSPACE" FontSize="9" Foreground="#7388A2" FontWeight="Bold" Margin="2,0,0,8"/>
+                        <Button Content="▦   Cửa sổ của tôi" HorizontalContentAlignment="Left" Background="#1B3855" BorderBrush="#28617E" Click="WorkspaceNav_Click" Margin="0,0,0,7"/>
+                        <Button Content="◉   Hiệu năng CPU/RAM" HorizontalContentAlignment="Left" Click="PerformanceNav_Click" Margin="0,0,0,7"/>
+                        <Button Content="⚙   Cài đặt" HorizontalContentAlignment="Left" Click="SettingsNav_Click" Margin="0,0,0,7"/>
+                    </StackPanel>
+                    <StackPanel DockPanel.Dock="Bottom">
+                        <Border Background="#102033" CornerRadius="11" Padding="11" Margin="0,0,0,11">
+                            <StackPanel>
+                                <TextBlock Text="WINDOW ENGINE" FontSize="9" Foreground="#8299B3" FontWeight="Bold"/>
+                                <TextBlock Text="Windows Native API" FontSize="11" Foreground="#DCEAFF" Margin="0,6,0,0"/>
+                                <TextBlock Text="Không chạy máy ảo" FontSize="10" Foreground="#36DCEC" Margin="0,3,0,0"/>
+                            </StackPanel>
+                        </Border>
+                        <TextBlock Text="TIDEUS NEXUS  •  1.0.0" FontSize="9" Foreground="#6F829B"/>
+                        <TextBlock Text="Windows 10 / 11 • x64" FontSize="9" Foreground="#6F829B" Margin="0,4,0,0"/>
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+
+            <Grid Grid.Column="2">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="73"/>
+                    <RowDefinition Height="57"/>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="28"/>
+                </Grid.RowDefinitions>
+
+                <Grid Grid.Row="0">
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="Workspace" FontSize="25" FontWeight="Bold"/>
+                        <TextBlock Text="Nhúng cửa sổ Windows và điều khiển trực tiếp trong một không gian làm việc" FontSize="11" Foreground="#91A5BD" Margin="0,4,0,0"/>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                        <Border Background="#101F31" BorderBrush="#2B4964" BorderThickness="1" CornerRadius="10" Padding="11,8" Margin="0,0,8,0">
+                            <StackPanel>
+                                <TextBlock Text="CPU" Foreground="#7F95AE" FontSize="9"/>
+                                <TextBlock x:Name="HeaderCpuText" Text="--%" FontSize="14" FontWeight="Bold" Foreground="#40DBE8"/>
+                            </StackPanel>
+                        </Border>
+                        <Border Background="#101F31" BorderBrush="#2B4964" BorderThickness="1" CornerRadius="10" Padding="11,8">
+                            <StackPanel>
+                                <TextBlock Text="RAM" Foreground="#7F95AE" FontSize="9"/>
+                                <TextBlock x:Name="HeaderRamText" Text="--%" FontSize="14" FontWeight="Bold" Foreground="#B6A4FF"/>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </Grid>
+
+                <Border Grid.Row="1" Background="#D9101C2D" BorderBrush="#55334C68" BorderThickness="1" CornerRadius="12" Padding="8">
+                    <DockPanel LastChildFill="False">
+                        <StackPanel Orientation="Horizontal" DockPanel.Dock="Left" VerticalAlignment="Center">
+                            <Button Content="＋  Mở ứng dụng" Click="LaunchApp_Click" Background="#0F7185" BorderBrush="#23B7C9" Margin="0,0,7,0"/>
+                            <Button Content="⟳  Quét cửa sổ" Click="RefreshWindows_Click" Margin="0,0,7,0"/>
+                            <Button Content="⇲  Gắn cửa sổ" Click="AttachWindow_Click" Margin="0,0,7,0"/>
+                            <Button Content="Gắn tất cả" Click="AttachAllWindows_Click" Margin="0,0,7,0"/>
+                            <Button Content="Tách tất cả" Click="DetachAllWindows_Click"/>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center">
+                            <TextBlock Text="Cột lưới" FontSize="10" Foreground="#8FA4BD" VerticalAlignment="Center" Margin="0,0,7,0"/>
+                            <ComboBox x:Name="LayoutCombo" Width="66" SelectedIndex="1" SelectionChanged="LayoutCombo_SelectionChanged">
+                                <ComboBoxItem Content="1"/>
+                                <ComboBoxItem Content="2"/>
+                                <ComboBoxItem Content="3"/>
+                                <ComboBoxItem Content="4"/>
+                            </ComboBox>
+                        </StackPanel>
+                    </DockPanel>
+                </Border>
+
+                <Grid Grid.Row="2" Margin="0,12,0,5">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="2.1*"/>
+                        <ColumnDefinition Width="13"/>
+                        <ColumnDefinition Width="1.05*"/>
+                    </Grid.ColumnDefinitions>
+                    <Border Grid.Column="0" Background="#D90D1728" BorderBrush="#66334B67" BorderThickness="1" CornerRadius="15" Padding="11">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="37"/>
+                                <RowDefinition Height="*"/>
+                            </Grid.RowDefinitions>
+                            <Grid Grid.Row="0">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Ellipse Width="7" Height="7" Fill="#36DDB8" Margin="0,0,8,0"/>
+                                    <TextBlock Text="LIVE WINDOWS" FontSize="10" FontWeight="Bold" Foreground="#DCEAFF"/>
+                                    <TextBlock x:Name="WindowCountText" Text="0 cửa sổ" FontSize="10" Foreground="#91A5BD" Margin="11,0,0,0"/>
+                                </StackPanel>
+                                <TextBlock Text="Khung tự co giãn • Không giới hạn số lượng trong ứng dụng" FontSize="9" Foreground="#768BA5" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                            </Grid>
+                            <Grid Grid.Row="1">
+                                <ScrollViewer x:Name="WindowScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                                    <UniformGrid x:Name="WindowCardsPanel" Columns="2"/>
+                                </ScrollViewer>
+                                <Border x:Name="EmptyState" Background="#101A2A" CornerRadius="11" BorderBrush="#243D58" BorderThickness="1">
+                                    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                                        <TextBlock Text="▣" FontSize="45" Foreground="#36708A" HorizontalAlignment="Center"/>
+                                        <TextBlock Text="Không gian đang trống" FontSize="17" FontWeight="SemiBold" Foreground="#D5E4F5" HorizontalAlignment="Center" Margin="0,12,0,0"/>
+                                        <TextBlock Text="Mở một chương trình hoặc quét cửa sổ đang chạy." FontSize="11" Foreground="#8CA1BA" HorizontalAlignment="Center" Margin="0,7,0,0"/>
+                                        <TextBlock Text="Chọn cửa sổ rồi nhấn Gắn cửa sổ để nhúng vào đây." FontSize="11" Foreground="#8CA1BA" HorizontalAlignment="Center" Margin="0,3,0,0"/>
+                                    </StackPanel>
+                                </Border>
+                            </Grid>
+                        </Grid>
+                    </Border>
+
+                    <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                        <StackPanel>
+                            <Border x:Name="WindowPickerCard" Background="#D90D1728" BorderBrush="#66334B67" BorderThickness="1" CornerRadius="14" Padding="13" Margin="0,0,0,10">
+                                <StackPanel>
+                                    <TextBlock Text="WINDOW SELECTOR" FontSize="10" FontWeight="Bold" Foreground="#36DCEC"/>
+                                    <TextBlock Text="Cửa sổ đang chạy" FontSize="10" Foreground="#91A5BD" Margin="0,10,0,5"/>
+                                    <ComboBox x:Name="WindowCombo" DisplayMemberPath="DisplayName"/>
+                                    <Button Content="Gắn cửa sổ đã chọn" Click="AttachWindow_Click" Margin="0,8,0,0" Background="#153C52" BorderBrush="#276D86"/>
+                                    <TextBlock Text="Một số ứng dụng toàn màn hình, ứng dụng chạy quyền Admin hoặc có cơ chế bảo vệ có thể không cho nhúng." FontSize="9" Foreground="#7F93AB" TextWrapping="Wrap" Margin="0,8,0,0"/>
+                                </StackPanel>
+                            </Border>
+
+                            <Border x:Name="PerformanceCard" Background="#D90D1728" BorderBrush="#66334B67" BorderThickness="1" CornerRadius="14" Padding="13" Margin="0,0,0,10">
+                                <StackPanel>
+                                    <TextBlock Text="SYSTEM PERFORMANCE" FontSize="10" FontWeight="Bold" Foreground="#36DCEC"/>
+                                    <Grid Margin="0,12,0,5">
+                                        <TextBlock Text="Bộ xử lý CPU" FontSize="11" Foreground="#B5C6DA"/>
+                                        <TextBlock x:Name="CpuValueText" Text="--%" HorizontalAlignment="Right" FontSize="12" FontWeight="Bold"/>
+                                    </Grid>
+                                    <ProgressBar x:Name="CpuBar" Minimum="0" Maximum="100" Value="0"/>
+                                    <Grid Margin="0,13,0,5">
+                                        <TextBlock Text="Bộ nhớ RAM" FontSize="11" Foreground="#B5C6DA"/>
+                                        <TextBlock x:Name="RamValueText" Text="-- / -- GB" HorizontalAlignment="Right" FontSize="10" FontWeight="Bold"/>
+                                    </Grid>
+                                    <ProgressBar x:Name="RamBar" Minimum="0" Maximum="100" Value="0"/>
+                                    <TextBlock x:Name="HardwareInfoText" Text="Đang đọc thông tin phần cứng..." FontSize="9" Foreground="#7F94AC" TextWrapping="Wrap" Margin="0,9,0,0"/>
+                                </StackPanel>
+                            </Border>
+
+                            <Border x:Name="ProcessCard" Background="#D90D1728" BorderBrush="#66334B67" BorderThickness="1" CornerRadius="14" Padding="13" Margin="0,0,0,10">
+                                <StackPanel>
+                                    <TextBlock Text="PROCESS CONTROL" FontSize="10" FontWeight="Bold" Foreground="#36DCEC"/>
+                                    <TextBlock Text="Chọn chương trình cần điều chỉnh" FontSize="10" Foreground="#91A5BD" Margin="0,10,0,5"/>
+                                    <ComboBox x:Name="ProcessCombo" DisplayMemberPath="DisplayName" SelectionChanged="ProcessCombo_SelectionChanged"/>
+                                    <TextBlock x:Name="SelectedProcessStatsText" Text="Chưa chọn tiến trình." FontSize="9" Foreground="#8499B1" TextWrapping="Wrap" Margin="0,7,0,0"/>
+                                    <TextBlock Text="Mức ưu tiên CPU" FontSize="10" Foreground="#91A5BD" Margin="0,11,0,5"/>
+                                    <ComboBox x:Name="PriorityCombo" SelectedIndex="1">
+                                        <ComboBoxItem Content="Thấp hơn bình thường" Tag="BelowNormal"/>
+                                        <ComboBoxItem Content="Bình thường" Tag="Normal"/>
+                                        <ComboBoxItem Content="Cao hơn bình thường" Tag="AboveNormal"/>
+                                        <ComboBoxItem Content="Cao" Tag="High"/>
+                                    </ComboBox>
+                                    <TextBlock Text="Lõi CPU được phép sử dụng" FontSize="10" Foreground="#91A5BD" Margin="0,11,0,6"/>
+                                    <WrapPanel x:Name="CpuCorePanel"/>
+                                    <Button Content="Áp dụng CPU / ưu tiên" Click="ApplyProcessSettings_Click" Background="#0F7185" BorderBrush="#23B7C9" Margin="0,10,0,0"/>
+                                    <Button Content="Tối ưu bộ nhớ tiến trình" Click="OptimizeMemory_Click" Margin="0,7,0,0"/>
+                                    <TextBlock Text="Tối ưu bộ nhớ chỉ yêu cầu Windows thu hồi working set; không tạo thêm RAM vật lý và chương trình có thể tải dữ liệu lại." FontSize="9" Foreground="#7F93AB" TextWrapping="Wrap" Margin="0,8,0,0"/>
+                                </StackPanel>
+                            </Border>
+
+                            <Border x:Name="SettingsCard" Background="#D90D1728" BorderBrush="#66334B67" BorderThickness="1" CornerRadius="14" Padding="13" Margin="0,0,0,10">
+                                <StackPanel>
+                                    <TextBlock Text="WORKSPACE SETTINGS" FontSize="10" FontWeight="Bold" Foreground="#36DCEC"/>
+                                    <CheckBox x:Name="AutoStartCheck" Content="Khởi chạy cùng Windows" Foreground="#B6C7DA" Margin="0,12,0,8" Checked="AutoStartCheck_Changed" Unchecked="AutoStartCheck_Changed"/>
+                                    <CheckBox x:Name="TopMostCheck" Content="Giữ TIDEUS NEXUS trên cùng" Foreground="#B6C7DA" Margin="0,0,0,8" Checked="TopMostCheck_Changed" Unchecked="TopMostCheck_Changed"/>
+                                    <Button Content="Mở Windows Task Manager" Click="TaskManager_Click" Margin="0,4,0,0"/>
+                                    <Button Content="Hướng dẫn / Giới thiệu" Click="Help_Click" Margin="0,7,0,0"/>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Grid>
+
+                <Grid Grid.Row="3">
+                    <TextBlock x:Name="StatusText" Text="Đang khởi tạo TIDEUS NEXUS..." FontSize="9" Foreground="#7A90AA" VerticalAlignment="Center"/>
+                    <TextBlock Text="TIDEUS NEXUS • Native Windows Workspace" FontSize="9" Foreground="#5E728B" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                </Grid>
+            </Grid>
+        </Grid>
+    </Grid>
+</Window>
