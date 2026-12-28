@@ -1,0 +1,59 @@
+name: Build GTA SAN CONTROL Windows EXE
+
+on:
+  push:
+    branches:
+      - gta-san-control-build
+    paths:
+      - "gta-san-control/app.py.gz.b64"
+      - ".github/workflows/build-gta-san-control.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          architecture: "x64"
+
+      - name: Restore GTA SAN CONTROL source
+        shell: pwsh
+        run: |
+          python -c "import base64,gzip,pathlib; p=pathlib.Path('gta-san-control/app.py.gz.b64'); b=gzip.decompress(base64.b64decode(p.read_text(encoding='ascii'))); d=pathlib.Path('build-src'); d.mkdir(exist_ok=True); (d/'app.py').write_bytes(b); print('Restored app.py:', len(b), 'bytes')"
+          python -m compileall -q build-src/app.py
+
+      - name: Install PyInstaller
+        run: python -m pip install --disable-pip-version-check "pyinstaller>=6.0"
+
+      - name: Build Windows EXE
+        shell: pwsh
+        run: |
+          python -m PyInstaller --noconfirm --clean --onefile --windowed --name GTA_SAN_CONTROL --collect-submodules tkinter build-src/app.py
+          if (!(Test-Path "dist/GTA_SAN_CONTROL.exe")) {
+            throw "PyInstaller did not produce GTA_SAN_CONTROL.exe"
+          }
+          $exe = Get-Item "dist/GTA_SAN_CONTROL.exe"
+          $mb = [Math]::Round($exe.Length / 1MB, 2)
+          Write-Host "EXE_SIZE_BYTES=$($exe.Length)"
+          Write-Host "EXE_SIZE_MB=$mb"
+          if ($mb -lt 8 -or $mb -gt 25) {
+            Write-Warning "The EXE is outside the approximate target range (8-25 MiB)."
+          }
+
+      - name: Upload GTA SAN CONTROL EXE
+        uses: actions/upload-artifact@v4
+        with:
+          name: GTA-SAN-CONTROL-Windows-x64
+          path: dist/GTA_SAN_CONTROL.exe
+          if-no-files-found: error
+          retention-days: 14
