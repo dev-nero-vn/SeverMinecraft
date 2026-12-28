@@ -5,7 +5,7 @@ on:
     branches:
       - gta-san-control-build
     paths:
-      - "gta-san-control/app.py.gz.b64"
+      - "gta-san-control/app.py"
       - ".github/workflows/build-gta-san-control.yml"
   workflow_dispatch:
 
@@ -26,12 +26,14 @@ jobs:
           python-version: "3.11"
           architecture: "x64"
 
-      - name: Restore GTA SAN CONTROL source
+      - name: Prepare and verify source
         shell: pwsh
         run: |
-          python -c "import base64,gzip,pathlib; p=pathlib.Path('gta-san-control/app.py.gz.b64'); s=p.read_text(encoding='ascii').strip(); s += '=' * (-len(s) % 4); b=gzip.decompress(base64.b64decode(s)); d=pathlib.Path('build-src'); d.mkdir(exist_ok=True); (d/'app.py').write_bytes(b); print('Restored app.py:', len(b), 'bytes')"
-          if (!(Test-Path "build-src/app.py")) { throw "Source restore failed" }
+          New-Item -ItemType Directory -Force build-src | Out-Null
+          Copy-Item "gta-san-control/app.py" "build-src/app.py"
+          if (!(Test-Path "build-src/app.py")) { throw "Source file is missing" }
           python -m compileall -q build-src/app.py
+          Write-Host "Verified app source."
 
       - name: Install PyInstaller
         run: python -m pip install --disable-pip-version-check "pyinstaller>=6.0"
