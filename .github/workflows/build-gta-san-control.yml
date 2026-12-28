@@ -29,7 +29,8 @@ jobs:
       - name: Restore GTA SAN CONTROL source
         shell: pwsh
         run: |
-          python -c "import base64,gzip,pathlib; p=pathlib.Path('gta-san-control/app.py.gz.b64'); b=gzip.decompress(base64.b64decode(p.read_text(encoding='ascii'))); d=pathlib.Path('build-src'); d.mkdir(exist_ok=True); (d/'app.py').write_bytes(b); print('Restored app.py:', len(b), 'bytes')"
+          python -c "import base64,gzip,pathlib; p=pathlib.Path('gta-san-control/app.py.gz.b64'); s=p.read_text(encoding='ascii').strip(); s += '=' * (-len(s) % 4); b=gzip.decompress(base64.b64decode(s)); d=pathlib.Path('build-src'); d.mkdir(exist_ok=True); (d/'app.py').write_bytes(b); print('Restored app.py:', len(b), 'bytes')"
+          if (!(Test-Path "build-src/app.py")) { throw "Source restore failed" }
           python -m compileall -q build-src/app.py
 
       - name: Install PyInstaller
@@ -38,7 +39,7 @@ jobs:
       - name: Build Windows EXE
         shell: pwsh
         run: |
-          python -m PyInstaller --noconfirm --clean --onefile --windowed --name GTA_SAN_CONTROL --collect-submodules tkinter build-src/app.py
+          python -m PyInstaller --noconfirm --clean --onefile --windowed --name GTA_SAN_CONTROL build-src/app.py
           if (!(Test-Path "dist/GTA_SAN_CONTROL.exe")) {
             throw "PyInstaller did not produce GTA_SAN_CONTROL.exe"
           }
